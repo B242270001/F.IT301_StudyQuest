@@ -5,6 +5,7 @@ import { connectDB } from "./db.js";
 import { seedUsers } from "./store/users.js";
 import { seedAchievements } from "./store/achievements.js";
 import { seedQuestions } from "./store/quiz.js";
+import { seedExplore } from "./store/explore.js";
 
 const PORT = Number(process.env.PORT) || 4000;
 
@@ -19,6 +20,9 @@ async function start() {
   }
   if (await seedQuestions()) {
     console.log("Анхны асуултуудыг (quiz questions) үүсгэлээ"); // TASK-02
+  }
+  if (await seedExplore()) {
+    console.log("Хичээл, сэдэв, лекцийн seed өгөгдлийг үүсгэлээ"); // TASK-05
   }
   app.listen(PORT, () => {
     console.log(`StudyQuest API listening on ${PORT}`);

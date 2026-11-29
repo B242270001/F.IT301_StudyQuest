@@ -43,16 +43,15 @@ export default function ExploreCourses({ user }) {
     let cancelled = false;
     (async () => {
       try {
-        const [all, topicList, lectureList, progress] = await Promise.all([
+                const [all, topicList, progress] = await Promise.all([
           exploreApi.searchCourses(),
           exploreApi.getTopics(),
-          exploreApi.getLectures(),
           user?.id ? exploreApi.getTopicProgress(user.id) : [],
         ]);
         if (cancelled) return;
         setCategories([...new Set(all.map((c) => c.category))]);
         setTopics(topicList);
-        setLectures(lectureList);
+        setLectures(exploreApi.lecturesOf(topicList));
         setDoneIds(new Set(progress.filter((p) => p.status === "DONE").map((p) => p.topicId)));
       } catch {
         if (!cancelled) setResult((r) => ({ ...r, error: true }));
@@ -143,7 +142,7 @@ export default function ExploreCourses({ user }) {
 
         {status === "loading" && (
           <>
-            <p role="status" className="explore-note">Ачаалж байна...</p>
+            <p role="status" className="explore-note" data-testid="state-loading">Ачаалж байна...</p>
             {courses.length === 0 && (
               <div className="explore-skeletons" aria-hidden="true">
                 <span /><span /><span />
@@ -152,12 +151,12 @@ export default function ExploreCourses({ user }) {
           </>
         )}
         {status === "error" && (
-          <p role="alert" className="explore-note explore-error">
+          <p role="alert" className="explore-note explore-error" data-testid="state-error">
             Хичээлийн санг ачаалж чадсангүй. Сүлжээний холболтоо шалгаад дахин оролдоно уу.
           </p>
         )}
-        {status === "empty" && (
-          <div className="explore-empty">
+                {status === "empty" && (
+          <div className="explore-empty" data-testid="state-empty">
             <span className="explore-empty-icon" aria-hidden="true">🔎</span>
             <p>Хайлтад тохирох хичээл олдсонгүй.</p>
             <button type="button" className="explore-btn" onClick={reset}>Шүүлтүүр арилгах</button>
@@ -166,7 +165,7 @@ export default function ExploreCourses({ user }) {
 
         {courses.length > 0 && (
           <>
-            <ul className="explore-courses" aria-label="Хичээлүүд">
+                     <ul className="explore-courses" aria-label="Хичээлүүд" data-testid="explore-list">
               {courses.map((c) => {
                 const p = progressOf(c.id);
                 const start = startTopic(c.id);

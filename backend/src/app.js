@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { achievementsRouter } from "./routes/achievements.js";
 import { authRouter } from "./routes/auth.js";
 import { avatarRouter } from "./routes/avatar.js";
+import { exploreRouter } from "./routes/explore.js";
 import { healthRouter } from "./routes/health.js";
 import { leaderboardRouter } from "./routes/leaderboard.js";
 import { notesRouter } from "./routes/notes.js";
@@ -27,6 +28,7 @@ export function createApp() {
   app.use("/api", notesRouter);
   app.use("/api", avatarRouter);
   app.use("/api", leaderboardRouter);
+  app.use("/api", exploreRouter); // TASK-05
   app.use("/api", achievementsRouter); // TASK-06
   app.use("/api", quizRouter); // TASK-02
 

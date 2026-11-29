@@ -328,6 +328,29 @@
         { "action": "expectNotText", "text": "HTML5 Суурь" }
       ]
     },
+        {
+      "id": "task05-lecture-edit-integration",
+      "taskId": "TASK-05",
+      "tags": ["integration"],
+      "route": "/explore/lecture/L01",
+      "description": "Lab 5: Багш /explore/lecture/L01 дээр лекцийн гарчгийг засаж хадгалахад PUT /api/lectures/L01 хүсэлт гарч MongoDB-д хадгалагдана, амжилтын мэдэгдэл болон шинэ гарчиг дэлгэцэд харагдана (ижил утгаар дахин ажиллуулж болно).",
+      "steps": [
+        { "action": "goto", "url": "/login" },
+        { "action": "fill", "testId": "login-name-input", "value": "bagsh" },
+        { "action": "fill", "testId": "login-password-input", "value": "teacher123" },
+        { "action": "click", "testId": "login-submit-btn" },
+        { "action": "expectVisible", "testId": "page-teacher-room" },
+        { "action": "goto", "url": "/explore/lecture/L01" },
+        { "action": "expectVisible", "testId": "page-lecture" },
+        { "action": "click", "testId": "lecture-edit-btn" },
+        { "action": "expectVisible", "testId": "lecture-edit-form" },
+        { "action": "fill", "testId": "lecture-title-input", "value": "Lab5 integration lecture" },
+        { "action": "click", "testId": "lecture-save" },
+        { "action": "expectRequest", "method": "PUT", "path": "/api/lectures/L01" },
+        { "action": "expectVisible", "testId": "lecture-success" },
+        { "action": "expectText", "text": "Lab5 integration lecture" }
+      ]
+    },
     {
       "id": "task06-leaderboard-role-teacher",
       "taskId": "TASK-06",
