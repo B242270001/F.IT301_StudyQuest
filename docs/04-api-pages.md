@@ -196,3 +196,17 @@ JWT Bearer (`authScenario.mode = "bearer"`, TASK-01-ийн `requireAuth`/`requir
 - UI: хичээл нэмэх → жагсаалтад харах → засах → устгах урсгал ажиллана.
 - Lab 3-д дээрх бүх урсгал mock store дээр ажиллаж, `/api` руу ямар ч хүсэлт явахгүй.
 - Бүх endpoint-ийн route, status, scenario `team-spec.json`-д бүртгэгдсэн.
+
+### TASK-03 — Lab 5 MongoDB
+
+| Method | Endpoint | Access | Status |
+|---|---|---|---|
+| GET | `/api/learning-paths` / `/:id` | Public | 200/404 |
+| POST/PUT/DELETE | `/api/learning-paths` / `/:id` | TEACHER | 201/200/204/401/403/404/422 |
+| GET | `/api/units/path/:courseId` | Auth | 200/401 |
+| POST | `/api/units/path/:courseId` | TEACHER | 201/401/403/404/422 |
+| PUT/DELETE | `/api/units/path/:id` | TEACHER | 200/204/401/403/404/422 |
+| GET | `/api/attempts/latest` | Auth, own result | 200 (null if empty)/401 |
+| POST | `/api/attempts/result` | STUDENT, own result | 200/401/403/404/422 |
+
+Unit body: `{title, xp, unitGroup}`. Server-side validation. Seed runs once; no browser CRUD persistence fallback. Result handoff uses raw `{unitId, answers, submittedAt}`; server calculates score from existing quiz fixture.

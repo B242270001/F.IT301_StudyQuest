@@ -98,7 +98,7 @@ export function validatePathUnitInput(input = {}) {
     errors.unitGroup = 'Нэгжийн дугаар 1-ээс 10 хооронд бүхэл тоо байна.';
   }
 
-  if (Number.isNaN(xp) || xp < 10 || xp > 500) {
+  if (!Number.isInteger(xp) || xp < 10 || xp > 500) {
     errors.xp = 'XP оноо 10-аас 500 хооронд байх ёстой.';
   }
 

@@ -12,6 +12,8 @@ import { leaderboardRouter } from "./routes/leaderboard.js";
 import { notesRouter } from "./routes/notes.js";
 import { quizRouter } from "./routes/quiz.js";
 import { usersRouter } from "./routes/users.js";
+import learningPathsRouter from "./routes/learingPaths.js";
+import { pathUnitsRouter } from "./routes/pathUnits.js";
 
 const FRONTEND_DIST = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -30,7 +32,12 @@ export function createApp() {
   app.use("/api", leaderboardRouter);
   app.use("/api", exploreRouter); // TASK-05
   app.use("/api", achievementsRouter); // TASK-06
+<<<<<<< HEAD
   app.use("/api", quizRouter); // TASK-02
+=======
+  app.use("/api/learning-paths", learningPathsRouter); // TASK-03
+  app.use("/api", pathUnitsRouter); // TASK-03
+>>>>>>> 911f505 (feat(TASK-03): implement Lab5 MongoDB integration)
 
   // Frontend build (dist/) байвал нэг порт дээр SPA-г хамт үйлчилнэ.
   // /api-аар эхэлсэн зам энд хүрэхгүй, тодорхойгүй API зам 404 хэвээр буцна.

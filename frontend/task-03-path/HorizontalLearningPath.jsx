@@ -1,5 +1,5 @@
 //Lab3
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { pathApi } from '../services/api';
@@ -12,45 +12,7 @@ const DEFAULT_COURSES = [
   { id: 'C03', title: 'Математик II', progress: 8 },
 ];
 
-const DEFAULT_NODES = [
-  { id: 'UN01', title: 'HTML суурь', status: 'COMPLETED', unitGroup: 1, pos: 'up', icon: 'check' },
-  { id: 'UN02', title: 'CSS загвар', status: 'COMPLETED', unitGroup: 1, pos: 'down', icon: 'check' },
-  { id: 'UN03', title: 'JavaScript', status: 'COMPLETED', unitGroup: 1, pos: 'up', icon: 'check' },
-  { id: 'UN04', title: 'Компонент', status: 'CURRENT', unitGroup: 2, pos: 'up', icon: 'code' },
-  { id: 'UN05', title: 'Props', status: 'AVAILABLE', unitGroup: 2, pos: 'down', icon: 'play' },
-  { id: 'UN06', title: 'State', status: 'LOCKED', unitGroup: 2, pos: 'up', icon: 'lock' },
-  { id: 'UN07', title: 'Бататгал', status: 'LOCKED', unitGroup: 2, pos: 'down', icon: 'flag' },
-];
-
-// ── Багшийн нэгж CRUD (mock) ──
-// Ачаалсан нэгжүүдийг өөрчлөхгүй, багшийн өөрчлөлтийг хичээл бүрээр localStorage-д
-// тусад нь хадгалаад дээр нь давхарлана. Ингэснээр reload хийсэн ч төлөв хэвээр үлдэнэ.
-const EMPTY_EDITS = { created: [], updated: {}, deleted: [] };
 const EMPTY_FORM = { title: '', xp: '50', unitGroup: '2' };
-const editsKey = (courseId) => `studyquest.pathEdits.${courseId}`;
-
-function loadEdits(courseId) {
-  try {
-    const raw = localStorage.getItem(editsKey(courseId));
-    return raw ? { ...EMPTY_EDITS, ...JSON.parse(raw) } : EMPTY_EDITS;
-  } catch {
-    return EMPTY_EDITS;
-  }
-}
-
-function saveEdits(courseId, edits) {
-  try {
-    localStorage.setItem(editsKey(courseId), JSON.stringify(edits));
-  } catch {
-    // Storage хаалттай үед өөрчлөлт зөвхөн санах ойд үлдэнэ
-  }
-}
-
-function applyEdits(units, edits) {
-  return [...units, ...edits.created]
-    .filter((u) => !edits.deleted.includes(u.id))
-    .map((u) => (edits.updated[u.id] ? { ...u, ...edits.updated[u.id] } : u));
-}
 
 const isTeacherRole = (role) => String(role || '').toUpperCase() === 'TEACHER';
 
@@ -59,86 +21,39 @@ export default function HorizontalLearningPath({ user }) {
   const navigate = useNavigate();
   const scrollRef = useRef(null);
 
-  const [selectedCourseId, setSelectedCourseId] = useState(courseId);
-  const [baseUnits, setBaseUnits] = useState(DEFAULT_NODES);
+  const selectedCourseId = courseId;
+  const [pathUnits, setPathUnits] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // Mock role simulation: нэвтэрсэн хэрэглэгчийн role-оос эхэлж, товчоор сэлгэнэ
-  const [viewRole, setViewRole] = useState(isTeacherRole(user?.role) ? 'TEACHER' : 'STUDENT');
-  const isTeacherView = viewRole === 'TEACHER';
-
-  const [editsByCourse, setEditsByCourse] = useState({});
-  const storedEdits = useMemo(() => loadEdits(selectedCourseId), [selectedCourseId]);
-  const edits = editsByCourse[selectedCourseId] ?? storedEdits;
-  const pathUnits = useMemo(() => applyEdits(baseUnits, edits), [baseUnits, edits]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
+  const isTeacherView = isTeacherRole(user?.role);
+  const accountId = user?.id;
 
   const [form, setForm] = useState(null); // null үед форм хаалттай
   const [editingId, setEditingId] = useState(null);
   const [formErrors, setFormErrors] = useState({});
 
   useEffect(() => {
-    let isMounted = true;
-
-    async function load() {
-      try {
-        setLoading(true);
-        const units = await pathApi.getLearningPath(user?.id || 'U05', selectedCourseId);
-        if (!isMounted) return;
-
-        if (Array.isArray(units) && units.length > 0) {
-          // API-аас ирсэн нэгжүүдийг долгионтой байрлалд (up/down) хөрвүүлэх
-          const mapped = units.map((u, idx) => {
-            const fallback = DEFAULT_NODES[idx] || {};
-            const positions = ['up', 'down', 'up', 'up', 'down', 'up', 'down'];
-            let iconType = 'lock';
-            if (u.status === 'COMPLETED') iconType = 'check';
-            else if (u.status === 'CURRENT') iconType = 'code';
-            else if (u.status === 'AVAILABLE' || idx === 4) iconType = 'play';
-            else if (idx === units.length - 1 && units.length >= 6) iconType = 'flag';
-
-            return {
-              ...fallback,
-              ...u,
-              pos: positions[idx % positions.length],
-              unitGroup: idx < 3 ? 1 : 2,
-              icon: iconType,
-            };
-          });
-          setBaseUnits(mapped);
-        } else {
-          setBaseUnits(DEFAULT_NODES);
-        }
-      } catch {
-        if (isMounted) {
-          setBaseUnits(DEFAULT_NODES);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    load();
-    return () => {
-      isMounted = false;
-    };
-  }, [selectedCourseId, user]);
+    let active = true;
+    setLoading(true); setError(''); setPathUnits([]);
+    pathApi.getLearningPath(accountId, selectedCourseId).then(units => {
+      if (!Array.isArray(units)) throw new Error('Өгөгдлийн хэлбэр буруу байна');
+      if (active) setPathUnits(units.map((u, idx) => ({ ...u, pos: idx % 2 ? 'down' : 'up' })));
+    }).catch(err => { if (active) setError(err.message || 'Зам ачаалж чадсангүй'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [selectedCourseId, accountId, reload]);
 
   const currentUnit =
-    pathUnits.find((u) => u.status === 'CURRENT') || pathUnits[3] || pathUnits[0];
+    pathUnits.find((u) => u.status === 'CURRENT') || pathUnits.find(u => u.status === 'AVAILABLE');
   const completedUnits = pathUnits.filter((u) => u.status === 'COMPLETED');
   const completedCount = completedUnits.length;
-  const totalCount = pathUnits.length || 7;
+  const totalCount = pathUnits.length;
   const scored = completedUnits.filter((u) => typeof u.score === 'number');
   const avgScore = scored.length
     ? Math.round(scored.reduce((sum, u) => sum + u.score, 0) / scored.length)
     : null;
-
-  const updateEdits = (next) => {
-    setEditsByCourse((prev) => ({ ...prev, [selectedCourseId]: next }));
-    saveEdits(selectedCourseId, next);
-  };
 
   const closeForm = () => {
     setForm(null);
@@ -166,7 +81,7 @@ export default function HorizontalLearningPath({ user }) {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
   };
 
-  const handleSaveUnit = (e) => {
+  const handleSaveUnit = async (e) => {
     e.preventDefault();
     const { isValid, errors } = validatePathUnitInput(form);
     if (!isValid) {
@@ -180,42 +95,30 @@ export default function HorizontalLearningPath({ user }) {
       unitGroup: Number(form.unitGroup),
     };
 
-    if (editingId) {
-      updateEdits({
-        ...edits,
-        updated: { ...edits.updated, [editingId]: { ...edits.updated[editingId], ...values } },
-      });
-    } else {
-      const newUnit = {
-        id: `NEW${Date.now()}`,
-        ...values,
-        status: 'LOCKED',
-        icon: 'lock',
-        pos: pathUnits.length % 2 === 0 ? 'up' : 'down',
-      };
-      updateEdits({ ...edits, created: [...edits.created, newUnit] });
-    }
-    closeForm();
+    if (busy || !isTeacherView) return;
+    setBusy(true); setError('');
+    try {
+      if (editingId) await pathApi.updateUnit(editingId, values);
+      else await pathApi.createUnit(selectedCourseId, values);
+      closeForm(); setReload(n => n + 1);
+    } catch (err) { setError(err.message || 'Хадгалж чадсангүй'); }
+    finally { setBusy(false); }
   };
 
-  const handleDeleteUnit = (unit) => {
-    updateEdits({ ...edits, deleted: [...edits.deleted, unit.id] });
-    if (editingId === unit.id) closeForm();
-  };
-
-  const handleResetUnits = () => {
-    updateEdits(EMPTY_EDITS);
-    closeForm();
-  };
-
-  const handleRoleToggle = () => {
-    setViewRole((prev) => (prev === 'TEACHER' ? 'STUDENT' : 'TEACHER'));
-    closeForm();
+  const handleDeleteUnit = async (unit) => {
+    if (busy || !isTeacherView) return;
+    setBusy(true); setError('');
+    try {
+      await pathApi.deleteUnit(unit.id);
+      if (editingId === unit.id) closeForm();
+      setReload(n => n + 1);
+    } catch (err) { setError(err.message || 'Устгаж чадсангүй'); }
+    finally { setBusy(false); }
   };
 
   const handleCourseSelect = (id) => {
-    setSelectedCourseId(id);
-    navigate(`/practice/${id}`);
+    if (busy) return;
+    closeForm(); navigate(`/practice/${id}`);
   };
 
   const handleNodeClick = (unit) => {
@@ -319,25 +222,6 @@ export default function HorizontalLearningPath({ user }) {
           </div>
 
           <div className="sq-top-actions">
-            <button
-              type="button"
-              data-testid="role-toggle-btn"
-              className={`sq-role-toggle ${isTeacherView ? 'is-teacher' : ''}`}
-              onClick={handleRoleToggle}
-              aria-pressed={isTeacherView}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M7 7H20M20 7L16 3M20 7L16 11M17 17H4M4 17L8 13M4 17L8 21"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              Горим: {isTeacherView ? 'Багш' : 'Оюутан'}
-            </button>
-
             <div className="sq-goal-badge">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                 <circle cx="12" cy="12" r="9" stroke="#7c3aed" strokeWidth="2" />
@@ -387,6 +271,10 @@ export default function HorizontalLearningPath({ user }) {
           })}
         </section>
 
+        {(loading || busy) && <p role="status" data-testid="path-loading">Ачаалж байна...</p>}
+        {error && <div role="alert" data-testid="path-error">{error} <button type="button" data-testid="path-retry-btn" onClick={() => setReload(n => n + 1)}>Дахин оролдох</button></div>}
+        {!loading && !busy && !error && <p role="status" data-testid="path-success">Өгөгдөл амжилттай ачааллаа</p>}
+        {!loading && !error && !pathUnits.length && <p data-testid="path-empty">Нэгж байхгүй байна.</p>}
         {/* Багшийн нэгж удирдах самбар (TEACHER горимд) */}
         {isTeacherView && (
           <section className="sq-teacher-panel" data-testid="teacher-path-controls">
@@ -398,9 +286,6 @@ export default function HorizontalLearningPath({ user }) {
                 </p>
               </div>
               <div className="sq-teacher-panel-actions">
-                <button type="button" className="sq-btn-ghost" onClick={handleResetUnits}>
-                  Анхны төлөвт сэргээх
-                </button>
                 <button
                   type="button"
                   className="sq-btn-primary"
@@ -474,7 +359,7 @@ export default function HorizontalLearningPath({ user }) {
                   <button type="button" className="sq-btn-ghost" onClick={closeForm}>
                     Болих
                   </button>
-                  <button type="submit" className="sq-btn-primary" data-testid="save-unit-btn">
+                  <button type="submit" className="sq-btn-primary" data-testid="save-unit-btn" disabled={busy || loading}>
                     Хадгалах
                   </button>
                 </div>
@@ -605,7 +490,7 @@ export default function HorizontalLearningPath({ user }) {
                     const isCompleted = unit.status === 'COMPLETED';
                     const isCurrent = unit.status === 'CURRENT';
                     const isAvailable =
-                      unit.status === 'AVAILABLE' || (!isCompleted && !isCurrent && index === 4);
+                      unit.status === 'AVAILABLE';
                     const isLocked = !isCompleted && !isCurrent && !isAvailable;
                     const posClass = unit.pos === 'down' ? 'pos-down' : 'pos-up';
 
@@ -620,6 +505,7 @@ export default function HorizontalLearningPath({ user }) {
 
                         <div
                           data-testid={`path-node-${unit.id}`}
+                          data-status={unit.status}
                           onClick={() => handleNodeClick(unit)}
                           className={`sq-node-btn-wrap ${isCurrent ? 'current-ring' : ''}`}
                         >
@@ -670,6 +556,7 @@ export default function HorizontalLearningPath({ user }) {
                               type="button"
                               className="sq-node-action danger"
                               data-testid={`delete-unit-${unit.id}`}
+                              disabled={busy || loading}
                               aria-label={`${unit.title} нэгжийг устгах`}
                               title="Устгах"
                               onClick={() => handleDeleteUnit(unit)}
@@ -754,9 +641,7 @@ export default function HorizontalLearningPath({ user }) {
               <div>
                 <span className="sq-next-tag">ДАРААГИЙН ХИЧЭЭЛ</span>
                 <h3 className="sq-next-title">
-                  {currentUnit?.title === 'Компонент'
-                    ? 'React компонент'
-                    : currentUnit?.title || 'React компонент'}
+                  {currentUnit?.title || 'Дараагийн нэгж байхгүй'}
                 </h3>
                 <p className="sq-next-meta">3 асуулт · 5 минут · +50 XP</p>
               </div>
@@ -764,7 +649,8 @@ export default function HorizontalLearningPath({ user }) {
 
             <button
               type="button"
-              onClick={() => navigate(`/quiz/${currentUnit?.id || 'UN04'}`)}
+              disabled={!currentUnit || loading || !!error}
+              onClick={() => currentUnit && navigate(`/quiz/${currentUnit.id}`)}
               className="sq-start-cta"
             >
               <span>Эхлэх</span>

@@ -1,17 +1,19 @@
-export const validateLearningPath = (req, res, next) => {
-  const { title, description, stepsCount } = req.body;
-
-  if (!title || typeof title !== "string" || title.trim() === "") {
-    return res.status(422).json({ error: "Validation failed: 'title' is required and must be a non-empty string." });
-  }
-
-  if (!description || typeof description !== "string") {
-    return res.status(422).json({ error: "Validation failed: 'description' is required." });
-  }
-
-  if (stepsCount === undefined || typeof stepsCount !== "number" || stepsCount <= 0) {
-    return res.status(422).json({ error: "Validation failed: 'stepsCount' must be a positive number." });
-  }
-
+export function validateLearningPath(req, res, next) {
+  const { title, description, stepsCount, category = '' } = req.body || {};
+  const bad = (field) => res.status(422).json({ error: `Invalid ${field}`, message: `Invalid ${field}`, field });
+  if (typeof title !== 'string' || !title.trim() || title.trim().length > 120) return bad('title');
+  if (typeof description !== 'string' || !description.trim() || description.trim().length > 1000) return bad('description');
+  if (!Number.isInteger(stepsCount) || stepsCount < 1 || stepsCount > 1000) return bad('stepsCount');
+  if (typeof category !== 'string' || category.length > 80) return bad('category');
+  req.pathData = { title: title.trim(), description: description.trim(), stepsCount, category: category.trim() };
   next();
-};
+}
+export function validateUnit(req, res, next) {
+  const { title, xp, unitGroup } = req.body || {};
+  const bad = (field) => res.status(422).json({ message: `Буруу утга: ${field}`, field });
+  if (typeof title !== 'string' || title.trim().length < 2 || title.trim().length > 40) return bad('title');
+  if (!Number.isInteger(xp) || xp < 10 || xp > 500) return bad('xp');
+  if (!Number.isInteger(unitGroup) || unitGroup < 1 || unitGroup > 10) return bad('unitGroup');
+  req.unitData = { title: title.trim(), xp, unitGroup };
+  next();
+}

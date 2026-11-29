@@ -148,6 +148,17 @@
   3. `/quiz/result` дээр score %, зөв хариулт, +XP, ахиц; attempt байхгүй үед хоосон төлөв.
   4. Mock store seed-ээр сэргэж, reload-д төлөв хадгалагдана.
 
+
+#### Lab 5 (MongoDB/Mongoose + integration) — TASK-03
+
+- Хариуцагч: Г. Тэмүүжин (B242270046), reviewer TASK-04. Төлөв: багшаар батлуулах, shared файлын эзэдтэй тохирох шаардлагатай.
+- LearningPath (Lab 4), Unit, UserProgress model; UserProgress.user → User, UserProgress.unit → Unit. TASK-01 connection/auth-ийг дахин ашигласан.
+- LearningPath CRUD: GET /api/learning-paths, GET/PUT/DELETE /api/learning-paths/:id, POST /api/learning-paths. Unit CRUD: GET/POST /api/units/path/:courseId, PUT/DELETE /api/units/path/:id. Бичих эрх TEACHER.
+- /practice/:courseId: MongoDB дээр Create/List/Update/Delete, loading/success/error/empty, retry. /quiz/result: GET /api/attempts/latest, TASK-02 raw answer handoff → POST /api/attempts/result; result snapshot + UserProgress. XP-ийн глобал олголт TASK-02/04-ийн хариуцлага хэвээр.
+- Тест: backend/tests/learningPath.test.js, backend/tests/task03Restart.test.js, frontend/tests/Task03Path.test.jsx, e2e/task03-path.spec.js (@integration).
+- Acceptance: 201/200/204/401/403/404/422, Node backend process restart → GET record хэвээр, network дээр /api хүсэлт, npm run test:ci.
+- Shared wiring: app/server/package (TASK-01), api.js, QuizQuestion.jsx (TASK-02 зөвхөн handoff userId), team-spec.json. PR review шаардлагатай.
+
 ### TASK-04 · Д. Баттөмөр · Reviewer: TASK-05
 - **Хэсэг:** Багшийн өрөө (статистик, хичээл, суралцагч), Course CRUD, материал upload (frontend validation), лекц үүсгэх маягт
 - **Routes:** `/teacher`, `/teacher/courses/new`
