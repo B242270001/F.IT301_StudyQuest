@@ -465,6 +465,8 @@
     { "lab": 6, "taskId": "TASK-01", "id": "me-anonymous", "method": "GET", "path": "/api/auth/me", "expectedStatus": 401 },
     { "lab": 6, "taskId": "TASK-01", "id": "delete-user-anonymous", "method": "DELETE", "path": "/api/users/U07", "expectedStatus": 401 },
     { "lab": 6, "taskId": "TASK-01", "id": "create-teacher-anonymous", "method": "POST", "path": "/api/users", "body": { "username": "hacker", "password": "secret123", "displayName": "Хакер", "role": "TEACHER" }, "expectedStatus": 401 },
+    { "lab": 5, "taskId": "TASK-02", "id": "quiz-unauthorized", "method": "GET", "path": "/api/quiz/UN04", "expectedStatus": 401 },
+    { "lab": 5, "taskId": "TASK-02", "id": "admin-questions-unauthorized", "method": "POST", "path": "/api/admin/questions", "body": { "unitId": "UN04", "questionText": "x", "options": ["a", "b"], "correctAnswer": "a" }, "expectedStatus": 401 },
     { "lab": 5, "taskId": "TASK-01", "id": "notes-unauthorized", "method": "GET", "path": "/api/notes", "expectedStatus": 401 },
     { "lab": 5, "taskId": "TASK-01", "id": "persist-users-create", "method": "POST", "path": "/api/users", "body": { "username": "lab5user", "password": "secret123", "displayName": "Лаб5 Хэрэглэгч", "role": "STUDENT" }, "expectedStatus": [201, 422], "persistCheck": { "afterRestart": "GET /api/users", "expectContains": { "username": "lab5user" } } },
     {
