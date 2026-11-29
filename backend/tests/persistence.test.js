@@ -1,11 +1,11 @@
 // TASK-01 (Lab 5): Record үүсгээд backend "restart" (DB холболт тасалж дахин холбох) хийсний
 // дараа GET-ээр хэвээр уншигдана. Store-д in-memory cache байхгүйг нотолно.
-import { reconnectTestDB, setupTestDB } from "./helpers/db.js";
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import request from "supertest";
 import { app } from "../src/app.js";
 import { User } from "../src/models/User.js";
+import { resetStore as resetExploreStore } from "../src/store/explore.js";
 import { resetStore, seedUsers } from "../src/store/users.js";
 import { reconnectTestDB, setupTestDB } from "./helpers/db.js";
 
@@ -13,6 +13,7 @@ setupTestDB();
 
 before(async () => {
   await resetStore();
+  await resetExploreStore();
 });
 
 test("user, session and note survive a reconnect to MongoDB", async () => {
@@ -57,8 +58,10 @@ test("passwords are stored hashed, never in plain text", async () => {
 // ---- Persistence: backend restart-ийн дараа өгөгдөл хэвээр ----
 
 test("an edited and a deleted lecture and a new attempt survive a backend restart (MongoDB reconnect)", async () => {
-  await request(app).put("/api/lectures/L01").send({ title: "Restart-ийн дараа ч үлдэнэ" });
-  await request(app).delete("/api/lectures/L06");
+    const put = await request(app).put("/api/lectures/L01").send({ title: "Restart-ийн дараа ч үлдэнэ" });
+  assert.equal(put.status, 200);
+  const del = await request(app).delete("/api/lectures/L06");
+  assert.equal(del.status, 204);
   const attempt = await request(app).post("/api/lectures/L01/knowledge-check").send({ answers: ["буруу"] });
   assert.equal(attempt.status, 201);
 

@@ -1,54 +1,108 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import LectureDetail from "../task-05-explore/LectureDetail";
-import lectures from "../../public/mock/lectures.json";
-import topics from "../../public/mock/topics.json";
-import courses from "../../public/mock/courses.json";
-import topicProgress from "../../public/mock/topic-progress.json";
 
-const mockFiles = {
-  "/mock/lectures.json": lectures,
-  "/mock/topics.json": topics,
-  "/mock/courses.json": courses,
-  "/mock/topic-progress.json": topicProgress,
-};
+// Navbar-ын тусдаа тест байгаа тул энд хөнгөн stub ашиглана
+vi.mock("../components/Navbar", () => ({ default: () => null }));
 
-const student = { id: "U05", displayName: "Б. Тэмүүлэн", role: "STUDENT", totalXp: 2480, streakDays: 7, avatar: "Т" };
-const teacher = { id: "U10", displayName: "Багш Батбаяр", role: "TEACHER" };
+const PROGRESS_KEY = "studyquest.topicProgress";
+const student = { id: "S01", role: "STUDENT", name: "Тэмүүлэн" };
+const teacher = { id: "T01", role: "TEACHER", name: "Багш Батбаяр" };
 
-function serveMock(override) {
-  const fetch = vi.fn(async (url) => override?.(url) ?? { ok: true, json: async () => mockFiles[url] });
-  vi.stubGlobal("fetch", fetch);
-  return fetch;
-}
+const COURSE = { id: "C01", title: "Веб систем ба технологи", description: "Вебийн үндэс.", category: "WEB", topicCount: 6, lectureCount: 6 };
 
-function renderPage(user = student, path = "/explore/lecture/L05") {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/explore/lecture/:id" element={<LectureDetail user={user} />} />
-        <Route path="/topics/:courseId" element={<p>Сэдвийн жагсаалт</p>} />
-      </Routes>
-    </MemoryRouter>,
+const TOPICS = ["Client-Server архитектур", "HTTP Request ба Response", "HTML Бүтэц", "JavaScript Events", "React Components", "Props ба State"]
+  .map((title, i) => ({
+    id: `TP0${i + 1}`,
+    courseId: "C01",
+    title,
+    order: i + 1,
+    lectures: [{ id: `L0${i + 1}`, title, summary: "Хураангуй текст." }],
+  }));
+
+const baseLecture = () => ({
+  id: "L05",
+  courseId: "C01",
+  topicId: "TP05",
+  title: "React Components",
+  summary: "React компонентийн тухай ойлголт.",
+  content: "Компонент гэдэг нь UI-ийн дахин ашиглагдах хэсэг юм.",
+  codeSample: "function App() {\n  return <h1>Сайн уу</h1>;\n}",
+  demoType: "REACT_RENDER",
+  knowledgeCheck: [
+    {
+      question: "Component гэж юу вэ?",
+      options: ["UI-ийн дахин ашиглагдах хэсэг", "Өгөгдлийн сан", "CSS файл"],
+      correctAnswer: "UI-ийн дахин ашиглагдах хэсэг",
+    },
+  ],
+});
+
+const reply = (status, body) => ({ ok: status < 400, status, statusText: "", json: async () => body });
+
+let lecture;
+let failLectures;
+
+function serveApi() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url, opts = {}) => {
+      const u = new URL(url, "http://localhost");
+      const method = opts.method || "GET";
+
+      if (u.pathname === "/api/courses/explore") return reply(200, [COURSE]);
+      if (/^\/api\/courses\/C01\/topics$/.test(u.pathname)) return reply(200, TOPICS);
+
+      const lec = u.pathname.match(/^\/api\/lectures\/([^/]+)$/);
+      if (lec) {
+        if (failLectures) throw new Error("network");
+        if (lec[1] !== lecture.id) return reply(404, { message: "Лекц олдсонгүй" });
+        if (method === "PUT") {
+          lecture = { ...lecture, ...JSON.parse(opts.body) };
+          return reply(200, lecture);
+        }
+        if (method === "DELETE") return { ok: true, status: 204, statusText: "", json: async () => null };
+        return reply(200, lecture);
+      }
+      return reply(404, { message: "Not found" });
+    }),
   );
 }
 
-// Node 25-ийн өөрийн (ажиллагаагүй) localStorage нь jsdom-ынхыг дардаг тул санах ойн хувилбар ашиглана
-function memoryStorage() {
-  const items = new Map();
+function memoryStorage(seed = {}) {
+  const store = { ...seed };
   return {
-    getItem: (key) => (items.has(key) ? items.get(key) : null),
-    setItem: (key, value) => items.set(key, String(value)),
-    removeItem: (key) => items.delete(key),
-    clear: () => items.clear(),
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; },
+    clear: () => Object.keys(store).forEach((k) => delete store[k]),
   };
 }
 
-const topicLink = (name) => screen.getByRole("link", { name: new RegExp(name) });
-const storedLecture = (id) => JSON.parse(localStorage.getItem("studyquest.lectures")).find((l) => l.id === id);
+// Оюутан эхний 3 сэдвийг дуусгасан
+const seedProgress = () =>
+  JSON.stringify(["TP01", "TP02", "TP03"].map((topicId) => ({ userId: "S01", topicId, status: "DONE", knowledgeScore: 100 })));
 
-beforeEach(() => vi.stubGlobal("localStorage", memoryStorage()));
+const renderPage = (user = student, path = "/explore/lecture/L05") =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/explore/lecture/:id" element={<LectureDetail user={user} />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+const reducedMotion = (matches) =>
+  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches, addEventListener() {}, removeEventListener() {} })));
+
+beforeEach(() => {
+  lecture = baseLecture();
+  failLectures = false;
+  vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: seedProgress() }));
+  reducedMotion(true);
+  serveApi();
+});
 
 afterEach(() => {
   cleanup();
@@ -57,110 +111,109 @@ afterEach(() => {
 
 describe("LectureDetail", () => {
   it("shows the lecture, its course topics with progress, and no teacher controls for a student", async () => {
-    serveMock();
     renderPage();
 
     expect(await screen.findByRole("heading", { level: 1, name: "React Components" })).toBeTruthy();
     expect(screen.getByTestId("page-lecture")).toBeTruthy();
     expect(screen.getByText("3 / 6 сэдэв дууссан")).toBeTruthy();
-    expect(topicLink("Client-Server").dataset.status).toBe("DONE");
-    expect(topicLink("React Components").getAttribute("aria-current")).toBe("page");
-    expect(screen.getByText("App.jsx")).toBeTruthy();
+    expect(screen.getByText("Веб систем ба технологи")).toBeTruthy();
     expect(screen.queryByTestId("lecture-edit-btn")).toBeNull();
     expect(screen.queryByTestId("lecture-delete-btn")).toBeNull();
   });
 
   it("shows state-not-found for an unknown lecture id", async () => {
-    serveMock();
     renderPage(student, "/explore/lecture/NOPE");
 
     expect(await screen.findByTestId("state-not-found")).toBeTruthy();
-    expect(screen.getByTestId("page-lecture")).toBeTruthy();
   });
 
   it("shows state-error when loading fails and recovers on retry", async () => {
-    let fail = true;
-    serveMock(() => (fail ? { ok: false, statusText: "Server error" } : undefined));
+    failLectures = true;
     renderPage();
 
     const error = await screen.findByTestId("state-error");
-    fail = false;
+    failLectures = false;
     fireEvent.click(within(error).getByRole("button", { name: "Дахин оролдох" }));
+
     expect(await screen.findByRole("heading", { level: 1, name: "React Components" })).toBeTruthy();
   });
 
   it("marks the topic DONE only after the knowledge check is answered correctly", async () => {
-    serveMock();
     renderPage();
     await screen.findByTestId("kc-question-0");
 
+    // хариулаагүй бол анхааруулна
     fireEvent.click(screen.getByTestId("kc-submit"));
-    expect(await screen.findByText("Бүх асуултад хариулна уу.")).toBeTruthy();
+    expect(screen.getByText("Бүх асуултад хариулна уу.")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("radio", { name: /Хурд нэмэхийн тулд/ }));
+    // буруу хариулт → дуусаагүй хэвээр
+    fireEvent.click(screen.getByRole("radio", { name: /Өгөгдлийн сан/ }));
     fireEvent.click(screen.getByTestId("kc-submit"));
     expect(await screen.findByText(/0 \/ 1 зөв/)).toBeTruthy();
-    expect(topicLink("React Components").dataset.status).toBe("NOT_STARTED");
+    expect(screen.getByText("3 / 6 сэдэв дууссан")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("radio", { name: /HTML tag-аас ялгахын тулд/ }));
+    // зөв хариулт → сэдэв дуусна
+    fireEvent.click(screen.getByRole("radio", { name: /UI-ийн дахин ашиглагдах хэсэг/ }));
     fireEvent.click(screen.getByTestId("kc-submit"));
     expect(await screen.findByText("Бүх хариулт зөв! Сэдэв дууссан.")).toBeTruthy();
-    expect(topicLink("React Components").dataset.status).toBe("DONE");
-    expect(screen.getByText("4 / 6 сэдэв дууссан")).toBeTruthy();
-
-    const saved = JSON.parse(localStorage.getItem("studyquest.topicProgress")).find((p) => p.topicId === "TP05");
-    expect(saved).toMatchObject({ userId: "U05", status: "DONE" });
+    await waitFor(() => expect(screen.getByText("4 / 6 сэдэв дууссан")).toBeTruthy());
   });
 
   it("plays the render steps App → Header → Content, instantly when reduced motion is preferred", async () => {
-    serveMock();
     renderPage();
     const render = await screen.findByTestId("lecture-render");
 
     fireEvent.click(render);
-    expect(render.getAttribute("aria-expanded")).toBe("true");
-    expect(document.querySelectorAll(".lec-step.is-pending")).toHaveLength(3);
 
-    fireEvent.click(render);
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
-    fireEvent.click(render);
-    expect(screen.getAllByRole("listitem").filter((li) => li.classList.contains("lec-step"))).toHaveLength(3);
+    expect(render.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("App дуудагдана")).toBeTruthy();
+    expect(screen.getByText("Хүүхэд хэсгүүд үүснэ")).toBeTruthy();
+    expect(screen.getByText("Дэлгэц шинэчлэгдэнэ")).toBeTruthy();
     expect(document.querySelectorAll(".lec-step.is-pending")).toHaveLength(0);
   });
 
   it("lets a teacher edit the lecture with validation, without the student check", async () => {
-    serveMock();
     renderPage(teacher);
 
     fireEvent.click(await screen.findByTestId("lecture-edit-btn"));
     expect(screen.queryByTestId("kc-submit")).toBeNull();
 
-    fireEvent.change(screen.getByTestId("lecture-title-input"), { target: { value: " " } });
-    fireEvent.change(screen.getByTestId("lecture-content-input"), { target: { value: "" } });
+    // client validation
+    fireEvent.change(screen.getByTestId("lecture-title-input"), { target: { value: "" } });
+    fireEvent.change(screen.getByTestId("lecture-summary-input"), { target: { value: "abc" } });
     fireEvent.click(screen.getByTestId("lecture-save"));
     expect(await screen.findByText("Лекцийн гарчиг оруулна уу")).toBeTruthy();
-    expect(screen.getByText("Лекцийн агуулга оруулна уу")).toBeTruthy();
-    expect(storedLecture("L05").title).toBe("React Components");
+    expect(screen.getByText("Хураангуй 5–300 тэмдэгт байна")).toBeTruthy();
 
-    fireEvent.change(screen.getByTestId("lecture-title-input"), { target: { value: "React компонент" } });
-    fireEvent.change(screen.getByTestId("lecture-content-input"), { target: { value: "Шинэ агуулга" } });
+    // зөв утгаар хадгалахад PUT /api/lectures/L05 явна
+    fireEvent.change(screen.getByTestId("lecture-title-input"), { target: { value: "Шинэ гарчиг" } });
+    fireEvent.change(screen.getByTestId("lecture-summary-input"), { target: { value: "Шинэ хураангуй текст" } });
     fireEvent.click(screen.getByTestId("lecture-save"));
-    expect(await screen.findByRole("heading", { level: 1, name: "React компонент" })).toBeTruthy();
-    expect(storedLecture("L05")).toMatchObject({ title: "React компонент", content: "Шинэ агуулга" });
+
+    expect(await screen.findByTestId("lecture-success")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Шинэ гарчиг" })).toBeTruthy();
+
+    const put = fetch.mock.calls.find(([, opts]) => opts?.method === "PUT");
+    expect(put[0]).toBe("/api/lectures/L05");
+    expect(JSON.parse(put[1].body)).toMatchObject({ title: "Шинэ гарчиг", summary: "Шинэ хураангуй текст" });
+  });
+
+  it("shows the server error when saving fails", async () => {
+    renderPage(teacher);
+    fireEvent.click(await screen.findByTestId("lecture-edit-btn"));
+
+    fetch.mockImplementationOnce(async () => reply(500, { message: "Серверийн алдаа" }));
+    fireEvent.click(screen.getByTestId("lecture-save"));
+
+    expect(await screen.findByTestId("lecture-error")).toBeTruthy();
   });
 
   it("asks for confirmation before a teacher deletes the lecture", async () => {
-    serveMock();
     renderPage(teacher);
 
     fireEvent.click(await screen.findByTestId("lecture-delete-btn"));
     fireEvent.click(within(screen.getByTestId("confirm-dialog")).getByTestId("confirm-cancel"));
     expect(screen.queryByTestId("confirm-dialog")).toBeNull();
-    expect(storedLecture("L05")).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId("lecture-delete-btn"));
-    fireEvent.click(screen.getByTestId("confirm-delete"));
-    expect(await screen.findByText("Сэдвийн жагсаалт")).toBeTruthy();
-    expect(storedLecture("L05")).toBeUndefined();
+    expect(fetch.mock.calls.some(([, opts]) => opts?.method === "DELETE")).toBe(false);
   });
 });

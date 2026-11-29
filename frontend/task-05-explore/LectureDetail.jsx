@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import ConfirmDialog from "../components/ConfirmDialog";
-import { exploreApi, courseApi } from "../services/api";
 import arrowLeft from "./assets/arrow-left.svg";
 import circleCheck from "./assets/circle-check.svg";
 import circle from "./assets/circle.svg";
@@ -17,6 +16,7 @@ import checkWhite from "./assets/check.svg";
 import checkPurple from "./assets/check-purple.svg";
 import checkGreen from "./assets/check-green.svg";
 import xIcon from "./assets/x.svg";
+import { exploreApi } from "../services/api";
 import "./LectureDetail.css";
 
 const CATEGORY_LABELS = { WEB: "Web", OS: "OS", DATABASE: "Өгөгдлийн сан", PROGRAMMING: "Програмчлал" };
@@ -91,10 +91,9 @@ const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion:
 async function loadLecture(id, studentId) {
   const lecture = await exploreApi.getLectureById(id);
   if (!lecture) return null;
-  const [course, topics, lectures, progress] = await Promise.all([
-    courseApi.getById(lecture.courseId),
+  const [course, topics, progress] = await Promise.all([
+    exploreApi.getCourseById(lecture.courseId),
     exploreApi.getTopics(lecture.courseId),
-    exploreApi.getByCourse(lecture.courseId),
     studentId ? exploreApi.getTopicProgress(studentId) : [],
   ]);
   return {
@@ -102,7 +101,7 @@ async function loadLecture(id, studentId) {
     course,
     topics: topics.map((topic) => ({
       ...topic,
-      lectureId: lectures.find((l) => l.topicId === topic.id)?.id,
+      lectureId: topic.lectures?.[0]?.id,
       status: progress.find((p) => p.topicId === topic.id)?.status ?? "NOT_STARTED",
     })),
   };
@@ -112,7 +111,9 @@ function validate({ title, summary, content }) {
   const errors = {};
   if (!title.trim()) errors.title = "Лекцийн гарчиг оруулна уу";
   else if (title.trim().length < 3 || title.trim().length > 100) errors.title = "Гарчиг 3–100 тэмдэгт байна";
-  if (summary.trim().length > 300) errors.summary = "Хураангуй 300 тэмдэгтээс ихгүй байна";
+  if (summary.trim() && (summary.trim().length < 5 || summary.trim().length > 300)) {
+    errors.summary = "Хураангуй 5–300 тэмдэгт байна";
+  }
   if (!content.trim()) errors.content = "Лекцийн агуулга оруулна уу";
   return errors;
 }
@@ -386,7 +387,7 @@ function LectureArticle({ lecture, topics, isTeacher, onSave, onDelete, onComple
         </div>
       </header>
 
-      {notice && <p className="lec-notice" role="status">{notice}</p>}
+      {notice && <p className="lec-notice" role="status" data-testid="lecture-success">{notice}</p>}
       {lecture.summary && <p className="lec-summary">{lecture.summary}</p>}
       <div className="lec-content">{lecture.content}</div>
 
@@ -616,6 +617,7 @@ function LectureEditForm({ lecture, onSave, onCancel }) {
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const formRef = useRef(null);
   const errorCount = Object.keys(errors).length;
 
@@ -639,7 +641,16 @@ function LectureEditForm({ lecture, onSave, onCancel }) {
       return;
     }
     setSaving(true);
-    await onSave({ title: values.title.trim(), summary: values.summary.trim(), content: values.content.trim() });
+    setSubmitError("");
+    const changes = { title: values.title.trim(), content: values.content.trim() };
+    if (values.summary.trim()) changes.summary = values.summary.trim();
+    try {
+      await onSave(changes);
+    } catch (err) {
+      setSaving(false);
+      if (err?.fields && Object.keys(err.fields).length) setErrors(err.fields);
+      else setSubmitError(err?.message || "Хадгалж чадсангүй");
+    }
   };
 
   return (
@@ -651,6 +662,9 @@ function LectureEditForm({ lecture, onSave, onCancel }) {
       <Field name="title" label="Лекцийн гарчиг *" error={errors.title} value={values.title} onChange={set("title")} />
       <Field name="summary" label="Хураангуй" multiline rows={3} error={errors.summary} value={values.summary} onChange={set("summary")} />
       <Field name="content" label="Агуулга *" multiline rows={9} error={errors.content} value={values.content} onChange={set("content")} />
+      {submitError && (
+        <p className="lec-field-error" role="alert" data-testid="lecture-error">{submitError}</p>
+      )}
       <div className="lec-form-actions">
         <button type="button" className="lec-btn" onClick={onCancel}>Буцах</button>
         <button type="submit" className="lec-primary" data-testid="lecture-save" disabled={saving}>Хадгалах</button>
