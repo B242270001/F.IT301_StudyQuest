@@ -4,6 +4,7 @@ import { getJwtSecret } from "./auth/jwt.js";
 import { connectDB } from "./db.js";
 import { seedUsers } from "./store/users.js";
 import { seedAchievements } from "./store/achievements.js";
+import { seedQuestions } from "./store/quiz.js";
 
 const PORT = Number(process.env.PORT) || 4000;
 
@@ -15,6 +16,9 @@ async function start() {
   }
   if (await seedAchievements()) {
     console.log("Анхны тэмдгүүдийг (achievements) үүсгэлээ"); // TASK-06
+  }
+  if (await seedQuestions()) {
+    console.log("Анхны асуултуудыг (quiz questions) үүсгэлээ"); // TASK-02
   }
   app.listen(PORT, () => {
     console.log(`StudyQuest API listening on ${PORT}`);

@@ -9,6 +9,7 @@ import { avatarRouter } from "./routes/avatar.js";
 import { healthRouter } from "./routes/health.js";
 import { leaderboardRouter } from "./routes/leaderboard.js";
 import { notesRouter } from "./routes/notes.js";
+import { quizRouter } from "./routes/quiz.js";
 import { usersRouter } from "./routes/users.js";
 
 const FRONTEND_DIST = path.resolve(
@@ -27,6 +28,7 @@ export function createApp() {
   app.use("/api", avatarRouter);
   app.use("/api", leaderboardRouter);
   app.use("/api", achievementsRouter); // TASK-06
+  app.use("/api", quizRouter); // TASK-02
 
   // Frontend build (dist/) байвал нэг порт дээр SPA-г хамт үйлчилнэ.
   // /api-аар эхэлсэн зам энд хүрэхгүй, тодорхойгүй API зам 404 хэвээр буцна.

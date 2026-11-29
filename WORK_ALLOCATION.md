@@ -125,6 +125,17 @@
   2. `/quiz/UN04` дээр 3 төрлийн асуулт нэг page-д ажиллаж, `Шалгах` → ногоон/улаан feedback → `Дараагийн асуулт`.
   3. Сүүлийн асуултын дараа `Дуусгах` → `/quiz/result`; буруу unitId → `state-not-found`.
 
+#### Lab 5 (MongoDB/Mongoose + integration) — TASK-02
+- **Хэсэг:** QuizQuestion, QuizAttempt model; асуултын CRUD ба тестийн оролдлогыг MongoDB дээр persistent болгох; `/quiz/:unitId`, `/admin/questions`-ийг mock JSON-оос бодит `/api`-руу шилжүүлэх.
+- **Entity хамаарал:** `QuizAttempt.user → User`, `QuizAttempt.answers[].question → QuizQuestion`, `QuizQuestion.createdBy → User`
+- **Endpoint (шинэ):** `GET /api/quiz/:unitId` (200/401/404), `POST /api/quiz/check` (200/404/422), `POST /api/quiz/submit` (201/404/422), `GET /api/quiz/attempts/latest` (200/404), `GET/POST /api/admin/questions` (200/201/401/403/422), `PUT/DELETE /api/admin/questions/:id` (200/204/404/422)
+- **Файл:** `backend/src/models/{QuizQuestion,QuizAttempt}.js`, `backend/src/store/{quiz,quizSeed}.js`, `backend/src/routes/quiz.js`, `backend/src/validators/question.js`, `backend/src/{app,server}.js` (router холболт, seed), `frontend/services/api.js` (`quizApi`), `frontend/task-02-quiz/{QuizQuestion,AdminQuestions}.jsx`
+- **Тест:** `backend/tests/questions_crud.test.js` (CRUD + restart-ийн дараах persistence), `frontend/tests/QuizQuestion.test.jsx`, `e2e/quiz.spec.js` (tag `integration`)
+- **Хүлээн авах шалгуур:**
+  1. Багш `/admin/questions` дээр асуулт нэмэхэд `POST /api/admin/questions` гарч MongoDB-д хадгалагдана; backend restart хийсний дараа `GET /api/quiz/:unitId`-аар хэвээр уншигдана.
+  2. `/quiz/:unitId` дээр асуулт `GET /api/quiz/:unitId`-ээс ачаална; `Шалгах` → `POST /api/quiz/check`; `Дуусгах` → `POST /api/quiz/submit` (оролдлого MongoDB-д хадгалагдаж XP нэмэгдэнэ) → `/quiz/result`.
+  3. Loading (`quiz-loading`), success (`admin-success`, `quiz-feedback`), error (`quiz-error`, `admin-error`), буруу unitId → `state-not-found` төлөвүүд ялгаатай харагдана.
+
 ### TASK-03 · Тэмүүлэн (Temka) · Reviewer: TASK-04
 - **Хэсэг:** Хэвтээ суралцах зам, Quiz result, mock store (Context + localStorage)
 - **Routes:** `/practice/:courseId`, `/quiz/result`
