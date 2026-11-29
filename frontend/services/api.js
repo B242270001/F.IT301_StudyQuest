@@ -110,7 +110,7 @@ async function authFetch(path, { method = "GET", body } = {}) {
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ApiError(data?.message || "Серверийн алдаа гарлаа", res.status);
+    throw new ApiError(data?.message || "Серверийн алдаа гарлаа", res.status, data?.field);
   }
   return data;
 }
@@ -128,19 +128,31 @@ export const avatarApi = {
   save: (avatarConfig) => authFetch("/api/user/avatar", { method: "PUT", body: avatarConfig }),
 };
 
-// 2. Practice & Quiz Service (TASK-02)
+// 2. Practice & Quiz Service (TASK-02, Lab 5) — MongoDB дээрх /api/quiz, /api/admin/questions
+const LAST_ATTEMPT_KEY = 'studyquest.lastAttempt';
+
 export const quizApi = {
-  async getQuestions(unitId) {
-    const res = await fetch('/mock/quiz-questions.json');
-    const data = await res.json();
-    const list = data.questions || [];
-    return unitId ? list.filter((q) => q.unitId === unitId) : list;
+  // GET /api/quiz/:unitId — зөв хариултгүй асуултууд. Нэгж байхгүй бол ApiError(status 404).
+  getQuestions: (unitId) => authFetch(`/api/quiz/${encodeURIComponent(unitId)}`),
+
+  // POST /api/quiz/check — нэг асуултын inline feedback { correct, correctAnswer, explanation }
+  check: (questionId, answer) =>
+    authFetch('/api/quiz/check', { method: 'POST', body: { questionId, answer } }),
+
+  // POST /api/quiz/submit — оролдлогыг MongoDB-д хадгална; үр дүнг /quiz/result хуудас уншина.
+  async submit(unitId, answers) {
+    const attempt = await authFetch('/api/quiz/submit', { method: 'POST', body: { unitId, answers } });
+    sessionStorage.setItem(LAST_ATTEMPT_KEY, JSON.stringify(attempt));
+    return attempt;
   },
 
-  async addQuestion(questionData) {
-    console.log('Question added to DB:', questionData);
-    return { success: true, ...questionData };
-  },
+  // Багш: асуултын CRUD (TEACHER эрх шаардана)
+  listQuestions: (unitId = '') =>
+    authFetch(`/api/admin/questions${unitId ? `?unitId=${encodeURIComponent(unitId)}` : ''}`),
+  addQuestion: (question) => authFetch('/api/admin/questions', { method: 'POST', body: question }),
+  updateQuestion: (id, changes) =>
+    authFetch(`/api/admin/questions/${id}`, { method: 'PUT', body: changes }),
+  removeQuestion: (id) => authFetch(`/api/admin/questions/${id}`, { method: 'DELETE' }),
 };
 
 // 3. Learning Path & Progress Service (TASK-03)
