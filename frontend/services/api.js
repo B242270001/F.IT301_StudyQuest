@@ -210,7 +210,9 @@ export const courseApi = {
 // 5. Explore & Lectures Service (TASK-05)
 // Лекц болон сэдвийн ахицыг анх /mock-оос татаж localStorage-д хадгална,
 // ингэснээр багшийн засвар/устгал, оюутны дуусгасан сэдэв хуудас солиход хадгалагдана.
-const LECTURES_KEY = 'studyquest.lectures';
+// 5. Explore & Lectures Service (TASK-05, Lab 5)
+// Хичээл, сэдэв, лекц — MongoDB дээрх /api/courses/explore, /api/courses/:id/topics, /api/lectures/:id.
+// Сэдвийн явц (topic progress) backend-д хараахан байхгүй тул түр localStorage/mock хэвээр.
 const TOPIC_PROGRESS_KEY = 'studyquest.topicProgress';
 
 async function loadStored(key, url, field) {
@@ -223,65 +225,88 @@ async function loadStored(key, url, field) {
   return list;
 }
 
+// Алдаа гарвал ApiError(message, status, field) шиднэ; 422 үед err.fields-д талбар бүрийн алдаа байна.
+async function exploreRequest(path, { method = 'GET', body } = {}) {
+  const token = authApi.getCurrentUser()?.token;
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+  let res;
+  try {
+    res = await fetch(path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError('Сервертэй холбогдож чадсангүй', 0);
+  }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = new ApiError(data?.message || 'Серверийн алдаа гарлаа', res.status, data?.field);
+    err.fields = data?.fields;
+    throw err;
+  }
+  return data;
+}
+
+const enc = encodeURIComponent;
+
+// /api/courses/:id/topics-ийн хариунаас (сэдэв бүрт lectures[] орсон) лекцийн жагсаалт гаргана
+const lecturesOf = (topics) =>
+  topics.flatMap((t) => (t.lectures || []).map((l) => ({ ...l, courseId: t.courseId, topicId: t.id })));
+
 export const exploreApi = {
-  // GET /api/courses/explore?search=&category= (docs/04-api-pages.md)
-  // search: нэр/тайлбараар, том жижгийг ялгахгүй. category: enum (WEB, OS, DATABASE).
+  lecturesOf,
+
+  // GET /api/courses/explore?search=&category=
   async searchCourses({ search = '', category = '' } = {}) {
-    const [courses, topics, lectures] = await Promise.all([
-      courseApi.getCourses(),
-      this.getTopics(),
-      this.getLectures(),
-    ]);
-    const q = search.trim().toLowerCase();
-    return courses
-      .filter((c) => !category || c.category === category)
-      .filter((c) => !q || `${c.title} ${c.description || ''}`.toLowerCase().includes(q))
-      .map((c) => ({
-        id: c.id,
-        title: c.title,
-        description: c.description,
-        category: c.category,
-        topicCount: topics.filter((t) => t.courseId === c.id).length,
-        lectureCount: lectures.filter((l) => l.courseId === c.id).length,
-      }));
+    const qs = new URLSearchParams();
+    if (search.trim()) qs.set('search', search.trim());
+    if (category) qs.set('category', category);
+    const query = qs.toString();
+    return exploreRequest(`/api/courses/explore${query ? `?${query}` : ''}`);
+  },
+
+  async getCourseById(id) {
+    const courses = await this.searchCourses();
+    return courses.find((c) => c.id === id) || null;
+  },
+
+  // GET /api/courses/:courseId/topics (courseId өгөөгүй бол бүх хичээлийнх)
+  async getTopics(courseId) {
+    const ids = courseId ? [courseId] : (await this.searchCourses()).map((c) => c.id);
+    const lists = await Promise.all(ids.map((id) => exploreRequest(`/api/courses/${enc(id)}/topics`)));
+    return lists.flat();
   },
 
   async getLectures() {
-    return loadStored(LECTURES_KEY, '/mock/lectures.json', 'lectures');
-  },
-
-  async getLectureById(id) {
-    const lectures = await this.getLectures();
-    return lectures.find((l) => l.id === id) || null;
+    return lecturesOf(await this.getTopics());
   },
 
   async getByCourse(courseId) {
-    const lectures = await this.getLectures();
-    return lectures.filter((l) => l.courseId === courseId);
+    return lecturesOf(await this.getTopics(courseId));
   },
 
-  async updateLecture(id, changes) {
-    const lectures = await this.getLectures();
-    const idx = lectures.findIndex((l) => l.id === id);
-    if (idx === -1) return null;
-    lectures[idx] = { ...lectures[idx], ...changes };
-    localStorage.setItem(LECTURES_KEY, JSON.stringify(lectures));
-    return lectures[idx];
+  // GET /api/lectures/:id — олдохгүй бол null
+  async getLectureById(id) {
+    try {
+      return await exploreRequest(`/api/lectures/${enc(id)}`);
+    } catch (err) {
+      if (err.status === 404) return null;
+      throw err;
+    }
   },
 
+  // PUT /api/lectures/:id
+  updateLecture: (id, changes) => exploreRequest(`/api/lectures/${enc(id)}`, { method: 'PUT', body: changes }),
+
+  // DELETE /api/lectures/:id
   async deleteLecture(id) {
-    const lectures = await this.getLectures();
-    const remaining = lectures.filter((l) => l.id !== id);
-    localStorage.setItem(LECTURES_KEY, JSON.stringify(remaining));
-    return remaining.length < lectures.length;
-  },
-
-  async getTopics(courseId) {
-    const res = await fetch('/mock/topics.json');
-    if (!res.ok) throw new Error(res.statusText);
-    const data = await res.json();
-    const list = (data.topics || []).sort((a, b) => a.order - b.order);
-    return courseId ? list.filter((t) => t.courseId === courseId) : list;
+    await exploreRequest(`/api/lectures/${enc(id)}`, { method: 'DELETE' });
+    return true;
   },
 
   async getTopicProgress(studentId) {
@@ -299,20 +324,6 @@ export const exploreApi = {
     return entry;
   },
 };
-
-// 6. Leaderboard Service (TASK-06)
-// Чансаа — MongoDB-ийн users-ээс (GET /api/leaderboard), хэрэглэгч бүрийн дүртэй
-async function fetchLeaderboard(period) {
-  const res = await fetch(`/api/leaderboard?period=${period}`);
-  if (!res.ok) throw new Error(res.statusText || "leaderboard failed");
-  return res.json();
-}
-
-export const leaderboardApi = {
-  getWeekly: () => fetchLeaderboard("weekly"),
-  getAllTime: () => fetchLeaderboard("allTime"),
-};
-
 // 6b. Achievement Service (TASK-06, Lab 5) — MongoDB дээрх /api/achievements.
 // Алдаа гарвал ApiError(message, status, field) шиднэ: field нь маягтын аль талбарт харуулахыг заана.
 async function achievementRequest(path, { method = "GET", body } = {}) {
