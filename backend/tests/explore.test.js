@@ -3,9 +3,12 @@ import { beforeEach, test } from "node:test";
 import request from "supertest";
 import { app } from "../src/app.js";
 import { resetStore } from "../src/store/explore.js";
+import { reconnectTestDB, setupTestDB } from "./helpers/db.js";
 
-beforeEach(() => {
-  resetStore();
+setupTestDB();
+
+beforeEach(async () => {
+  await resetStore();
 });
 
 // ---- GET /api/courses/explore ----
@@ -174,4 +177,19 @@ test("POST /api/lectures/:id/knowledge-check returns 422 when the lecture has no
 
   const missing = await request(app).post("/api/lectures/NOPE/knowledge-check").send({ answers: ["a"] });
   assert.equal(missing.status, 404);
+});
+// ---- Persistence: backend restart-ийн дараа өгөгдөл хэвээр ----
+
+test("an edited and a deleted lecture and a new attempt survive a backend restart (MongoDB reconnect)", async () => {
+  await request(app).put("/api/lectures/L01").send({ title: "Restart-ийн дараа ч үлдэнэ" });
+  await request(app).delete("/api/lectures/L06");
+  const attempt = await request(app).post("/api/lectures/L01/knowledge-check").send({ answers: ["буруу"] });
+  assert.equal(attempt.status, 201);
+
+  await reconnectTestDB(); // сервер унаад дахин асахыг дууриана
+
+  const edited = await request(app).get("/api/lectures/L01");
+  assert.equal(edited.body.title, "Restart-ийн дараа ч үлдэнэ");
+  const deleted = await request(app).get("/api/lectures/L06");
+  assert.equal(deleted.status, 404);
 });
