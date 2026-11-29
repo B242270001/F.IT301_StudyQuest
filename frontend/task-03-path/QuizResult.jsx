@@ -8,18 +8,22 @@ export default function QuizResult({ user }) {
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+  const accountId = user?.id;
 
   useEffect(() => {
     let isMounted = true;
     async function load() {
       try {
-        setLoading(true);
-        const data = await pathApi.getLatestAttempt(user?.id || "U05");
+        setLoading(true); setError("");
+        const data = await pathApi.getLatestAttempt(accountId);
         if (isMounted) {
           setAttempt(data);
         }
-      } catch {
+      } catch (err) {
         if (isMounted) {
+          setError(err.message || "Үр дүн ачаалж чадсангүй");
           setAttempt(null);
         }
       } finally {
@@ -32,17 +36,20 @@ export default function QuizResult({ user }) {
     return () => {
       isMounted = false;
     };
-  }, [user]);
+  }, [accountId, reload]);
 
   if (loading) {
     return (
       <div className="qr-page-bg">
         <Navbar user={user} />
-        <p className="qr-loading">Үр дүн ачаалж байна...</p>
+        <p className="qr-loading" data-testid="result-loading" role="status">Үр дүн ачаалж байна...</p>
       </div>
     );
   }
 
+  if (error) {
+    return <div className="qr-page-bg" data-testid="page-quiz-result"><Navbar user={user} /><div role="alert" data-testid="result-error">{error} <button type="button" data-testid="result-retry-btn" onClick={() => setReload(n => n + 1)}>Дахин оролдох</button></div></div>;
+  }
   if (!attempt) {
     return (
       <div className="qr-page-bg">
@@ -65,20 +72,20 @@ export default function QuizResult({ user }) {
   }
 
   // Өгөгдлүүдийг системээс болон зураг дээрх жишээ утгаас унших
-  const xpEarned = attempt.xpEarned ?? 50;
-  const correctCount = attempt.correctCount ?? 2;
-  const totalCount = attempt.totalCount ?? 3;
+  const xpEarned = attempt.xpEarned ?? 0;
+  const correctCount = attempt.correctCount ?? 0;
+  const totalCount = attempt.totalCount ?? 0;
   const scorePercent =
     attempt.scorePercent ?? Math.round((correctCount / Math.max(totalCount, 1)) * 100);
-  const durationText = attempt.duration || attempt.timeSpent || "04:12";
+  const durationText = attempt.duration || attempt.timeSpent || "—";
 
-  const currentTotalXp = user?.xp ?? 2530;
-  const previousXp = currentTotalXp - xpEarned;
-  const weeklyXp = user?.weeklyXp ?? 510;
-  const streakDays = user?.streak ?? 8;
+  const currentTotalXp = user?.totalXp ?? user?.xp ?? 0;
+  
+  const weeklyXp = user?.weeklyXp ?? 0;
+  const streakDays = user?.streakDays ?? user?.streak ?? 0;
 
-  const topicTitle = attempt.unitTitle || "React компонент";
-  const courseTitle = attempt.courseTitle || "Веб систем ба технологи";
+  const topicTitle = attempt.unitTitle || attempt.unitId || "Сорил";
+  const courseTitle = attempt.courseTitle || attempt.courseId || "Хичээл";
   const courseId = attempt.courseId || "C01";
   const unitId = attempt.unitId || "UN04";
 
@@ -86,12 +93,12 @@ export default function QuizResult({ user }) {
     attempt.reviewTip ||
     (attempt.weakTopics?.length > 0
       ? `${attempt.weakTopics.join(", ")} сэдвийн хүрээнд алдсан асуултаа дахин нягтлаарай.`
-      : "Массивын length шинж элементийн тоог буцаадаг. Кодын үр дүнгийн асуултаа дахин хараарай.");
+      : "Алдсан сэдэв бүртгэгдээгүй байна.");
 
-  const nextUnitTitle = attempt.nextUnitTitle || "Props: өгөгдөл дамжуулах";
+  const nextUnitTitle = attempt.nextUnitTitle || "Суралцах зам";
   const nextUnitDesc =
-    attempt.nextUnitDesc || "Компонентуудаа өгөгдлөөр холбож сурцгаая.";
-  const nextUnitStep = attempt.nextUnitStep || "2-р нэгж · Дараагийн алхам";
+    attempt.nextUnitDesc || "Өөрийн ахицыг суралцах замаас хараарай.";
+  const nextUnitStep = attempt.nextUnitStep || "Суралцах зам руу";
 
   return (
     <div className="qr-page-bg">
@@ -100,7 +107,7 @@ export default function QuizResult({ user }) {
       <main className="qr-main" data-testid="page-quiz-result">
         {/* Дээд ногоон badge ба Гарчиг */}
         <div className="qr-top-header">
-          <div className="qr-complete-pill">
+          <div className="qr-complete-pill" data-testid="result-success">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
               <path
                 d="M20 6L9 17L4 12"
@@ -296,7 +303,7 @@ export default function QuizResult({ user }) {
                 <div>
                   <div className="qr-streak-title">{streakDays} өдрийн цуврал!</div>
                   <div className="qr-streak-sub">
-                    Өнөөдрийн {xpEarned} XP зорилго биеллээ.
+                    Сорилын тооцоолсон XP: {xpEarned}.
                   </div>
                 </div>
               </div>
@@ -316,7 +323,7 @@ export default function QuizResult({ user }) {
 
             {/* Доод XP тайлан */}
             <div className="qr-xp-footnote">
-              Нийт XP: {previousXp.toLocaleString()} → {currentTotalXp.toLocaleString()} · Долоо хоногийн XP: {weeklyXp}
+              Профайл дахь нийт XP: {currentTotalXp.toLocaleString()} · Долоо хоногийн XP: {weeklyXp}
             </div>
           </div>
         </section>
@@ -370,7 +377,7 @@ export default function QuizResult({ user }) {
                   strokeLinecap="round"
                 />
               </svg>
-              <span>ШИНЭ ХИЧЭЭЛ НЭЭГДЛЭЭ</span>
+              <span>{attempt.nextUnitTitle ? "ДАРААГИЙН ХИЧЭЭЛ" : "СУРАЛЦАХ ЗАМ"}</span>
             </div>
 
             <h3 className="qr-unlock-title">{nextUnitTitle}</h3>
