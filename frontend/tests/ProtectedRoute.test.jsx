@@ -204,7 +204,7 @@ describe("TASK-01: Dashboard Role simulation & Note CRUD", () => {
     expect(screen.getByText("Шинэчилсэн зорилт: Лаб 5 бүрэн оноо!")).toBeInTheDocument();
 
     // DELETE → DELETE /api/notes/n1
-    fireEvent.click(screen.getByTestId("delete-note-btn-n1"));
+    fireEvent.click(screen.getByTestId("delete-note-btn-1"));
     await waitFor(() => {
       expect(screen.queryByText("Анхны тэмдэглэл")).not.toBeInTheDocument();
     });
