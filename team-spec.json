@@ -551,28 +551,121 @@
       ]
     },
     {
+      "id": "task01-notes-crud",
+      "taskId": "TASK-01",
+      "tags": [
+        "crud"
+      ],
+      "route": "/dashboard",
+      "description": "Dashboard-ын тэмдэглэл: Create → Read → Update → Delete бүтэн урсгал (saruul хэрэглэгч, анх тэмдэглэлгүй).",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "saruul"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "student123"
+        },
+        {
+          "action": "click",
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-dashboard"
+        },
+        {
+          "action": "click",
+          "testId": "add-note-interactive-btn"
+        },
+        {
+          "action": "fill",
+          "testId": "note-textarea",
+          "value": "Lab3 CRUD тэмдэглэл"
+        },
+        {
+          "action": "click",
+          "testId": "save-note-btn"
+        },
+        {
+          "action": "expectText",
+          "text": "Lab3 CRUD тэмдэглэл"
+        },
+        {
+          "action": "click",
+          "testId": "sticky-note-1"
+        },
+        {
+          "action": "fill",
+          "testId": "note-textarea",
+          "value": "Lab3 CRUD засварласан"
+        },
+        {
+          "action": "click",
+          "testId": "save-note-btn"
+        },
+        {
+          "action": "expectText",
+          "text": "Lab3 CRUD засварласан"
+        },
+        {
+          "action": "click",
+          "testId": "delete-note-btn-1"
+        },
+        {
+          "action": "expectNotText",
+          "text": "Lab3 CRUD засварласан"
+        }
+      ]
+    },
+    {
       "id": "task03-path-role",
       "taskId": "TASK-03",
       "tags": [
         "role"
       ],
       "route": "/practice/C01",
-      "description": "STUDENT эрхээр зөвхөн суралцах зам харагдана, TEACHER эрх рүү шилжихэд нэгж/сэдэв удирдах CRUD самбар нээгдэнэ.",
+      "description": "Бодит эрх: STUDENT-ээр нэвтэрвэл суралцах зам дээр нэгж удирдах самбар харагдахгүй (Lab 3-ын mock role-toggle-ийг Lab 5-д бодит нэвтрэлтээр сольсон).",
       "steps": [
+        {
+          "action": "goto",
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "temuulen"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "student123"
+        },
+        {
+          "action": "click",
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-dashboard"
+        },
         {
           "action": "goto",
           "url": "/practice/C01"
         },
         {
-          "action": "expectHidden",
-          "testId": "teacher-path-controls"
-        },
-        {
-          "action": "click",
-          "testId": "role-toggle-btn"
-        },
-        {
           "action": "expectVisible",
+          "testId": "page-learning-path"
+        },
+        {
+          "action": "expectHidden",
           "testId": "teacher-path-controls"
         }
       ]
@@ -584,15 +677,33 @@
         "validation"
       ],
       "route": "/practice/C01",
-      "description": "Нэгж нэмэх форм дээр хоосон нэр болон буруу XP утга оруулахад validation алдааны мэдээлэл харуулна.",
+      "description": "TEACHER-ээр нэвтэрч нэгж нэмэх форм дээр хоосон нэр, буруу XP оруулахад validation алдаа харагдана.",
       "steps": [
         {
           "action": "goto",
-          "url": "/practice/C01"
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "bagsh"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "teacher123"
         },
         {
           "action": "click",
-          "testId": "role-toggle-btn"
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-teacher-room"
+        },
+        {
+          "action": "goto",
+          "url": "/practice/C01"
         },
         {
           "action": "click",
@@ -629,15 +740,33 @@
         "crud"
       ],
       "route": "/practice/C01",
-      "description": "Сургалтын замналын нэгж дээр Create -> Read -> Update -> Delete бүтэн урсгал ажиллана.",
+      "description": "TEACHER-ээр нэвтэрч суралцах замын нэгж дээр Create → Read → Update → Delete бүтэн урсгал ажиллана.",
       "steps": [
         {
           "action": "goto",
-          "url": "/practice/C01"
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "bagsh"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "teacher123"
         },
         {
           "action": "click",
-          "testId": "role-toggle-btn"
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-teacher-room"
+        },
+        {
+          "action": "goto",
+          "url": "/practice/C01"
         },
         {
           "action": "click",
@@ -688,27 +817,75 @@
         }
       ]
     },
-        {
+    {
       "id": "task05-lecture-edit-integration",
       "taskId": "TASK-05",
-      "tags": ["integration"],
+      "tags": [
+        "integration"
+      ],
       "route": "/explore/lecture/L01",
       "description": "Lab 5: Багш /explore/lecture/L01 дээр лекцийн гарчгийг засаж хадгалахад PUT /api/lectures/L01 хүсэлт гарч MongoDB-д хадгалагдана, амжилтын мэдэгдэл болон шинэ гарчиг дэлгэцэд харагдана (ижил утгаар дахин ажиллуулж болно).",
       "steps": [
-        { "action": "goto", "url": "/login" },
-        { "action": "fill", "testId": "login-name-input", "value": "bagsh" },
-        { "action": "fill", "testId": "login-password-input", "value": "teacher123" },
-        { "action": "click", "testId": "login-submit-btn" },
-        { "action": "expectVisible", "testId": "page-teacher-room" },
-        { "action": "goto", "url": "/explore/lecture/L01" },
-        { "action": "expectVisible", "testId": "page-lecture" },
-        { "action": "click", "testId": "lecture-edit-btn" },
-        { "action": "expectVisible", "testId": "lecture-edit-form" },
-        { "action": "fill", "testId": "lecture-title-input", "value": "Lab5 integration lecture" },
-        { "action": "click", "testId": "lecture-save" },
-        { "action": "expectRequest", "method": "PUT", "path": "/api/lectures/L01" },
-        { "action": "expectVisible", "testId": "lecture-success" },
-        { "action": "expectText", "text": "Lab5 integration lecture" }
+        {
+          "action": "goto",
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "bagsh"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "teacher123"
+        },
+        {
+          "action": "click",
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-teacher-room"
+        },
+        {
+          "action": "goto",
+          "url": "/explore/lecture/L01"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-lecture"
+        },
+        {
+          "action": "click",
+          "testId": "lecture-edit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "lecture-edit-form"
+        },
+        {
+          "action": "fill",
+          "testId": "lecture-title-input",
+          "value": "Lab5 integration lecture"
+        },
+        {
+          "action": "click",
+          "testId": "lecture-save"
+        },
+        {
+          "action": "expectRequest",
+          "method": "PUT",
+          "path": "/api/lectures/L01"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "lecture-success"
+        },
+        {
+          "action": "expectText",
+          "text": "Lab5 integration lecture"
+        }
       ]
     },
     {

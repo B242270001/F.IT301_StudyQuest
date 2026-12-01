@@ -246,7 +246,8 @@ export default function Dashboard({ user, onLogout }) {
             </button>
             </div>
 
-            {/* --- 3. ДЭВТРИЙН ЗАГВАРТАЙ ЖИЖИГ ЦААСНУУД (RESPONSIVE) --- */}
+            {/* --- 3. ДЭВТРИЙН ЗАГВАРТАЙ ЖИЖИГ ЦААСНУУД (RESPONSIVE) ---
+                testId нь байрлалаар (1, 2, 3): crud scenario MongoDB-ийн id мэдэхгүйгээр дарж чадна */}
             {notes.map((note, index) => {
               const positionClasses = ["sticky-note-left", "sticky-note-right-top", "sticky-note-right-bottom"];
               const positionClass = positionClasses[index] || "sticky-note-left";
@@ -257,7 +258,8 @@ export default function Dashboard({ user, onLogout }) {
                   className={`sticky-notebook-card ${positionClass}`}
                   onClick={() => handleEditNote(note)}
                   title="Дараад засах эсвэл устгах"
-                  data-testid={`sticky-note-${note.id}`}
+                  data-testid={`sticky-note-${index + 1}`}
+                  data-note-id={note.id}
                 >
                   <button
                     className="sticky-note-delete-btn"
@@ -266,7 +268,7 @@ export default function Dashboard({ user, onLogout }) {
                       handleDeleteNote(note.id);
                     }}
                     title="Устгах"
-                    data-testid={`delete-note-btn-${note.id}`}
+                    data-testid={`delete-note-btn-${index + 1}`}
                   >
                     ✕
                   </button>
