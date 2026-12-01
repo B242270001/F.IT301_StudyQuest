@@ -323,6 +323,19 @@ export const exploreApi = {
     return entry;
   },
 };
+// 6. Leaderboard Service (TASK-06)
+// Чансаа — MongoDB-ийн users-ээс (GET /api/leaderboard), хэрэглэгч бүрийн дүртэй
+async function fetchLeaderboard(period) {
+  const res = await fetch(`/api/leaderboard?period=${period}`);
+  if (!res.ok) throw new Error(res.statusText || "leaderboard failed");
+  return res.json();
+}
+
+export const leaderboardApi = {
+  getWeekly: () => fetchLeaderboard("weekly"),
+  getAllTime: () => fetchLeaderboard("allTime"),
+};
+
 // 6b. Achievement Service (TASK-06, Lab 5) — MongoDB дээрх /api/achievements.
 // Алдаа гарвал ApiError(message, status, field) шиднэ: field нь маягтын аль талбарт харуулахыг заана.
 async function achievementRequest(path, { method = "GET", body } = {}) {

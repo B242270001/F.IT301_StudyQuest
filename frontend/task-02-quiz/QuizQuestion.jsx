@@ -90,7 +90,6 @@ export default function QuizQuestion({ user }) {
   const isLast = currentIndex === questions.length - 1;
   const checked = feedback !== null;
 
-<<<<<<< HEAD
   const handleCheck = async () => {
     if (selected === null) return;
     setBusy(true);
@@ -101,31 +100,6 @@ export default function QuizQuestion({ user }) {
       setActionError(err.message);
     } finally {
       setBusy(false);
-=======
-  const handleNext = () => {
-    if (selectedOption === null) {
-      alert('Хариултаа сонгоно уу!');
-      return;
-    }
-
-    const chosenAnswer = currentQ.options[selectedOption];
-    const newAnswers = [...answers, { questionId: currentQ.id, answer: chosenAnswer }];
-    setAnswers(newAnswers);
-
-    if (currentIndex < questions.length - 1) {
-      setCurrentIndex((prev) => prev + 1);
-      setSelectedOption(null);
-    } else {
-      const attemptData = {
-        userId: user?.id, // TASK-03 result handoff; no change to quiz engine
-        unitId,
-        answers: newAnswers,
-        totalCount: questions.length,
-        submittedAt: new Date().toISOString(),
-      };
-      sessionStorage.setItem('studyquest.lastAttempt', JSON.stringify(attemptData));
-      navigate('/quiz/result');
->>>>>>> 911f505 (feat(TASK-03): implement Lab5 MongoDB integration)
     }
   };
 
