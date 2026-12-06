@@ -2,13 +2,14 @@ import express from 'express';
 import { asyncHandler as run } from '../middleware/asyncHandler.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateUnit } from '../validators/learningPaths.js';
-import { listUnits, createUnit, updateUnit, deleteUnit, latestAttempt, mock } from '../store/pathUnits.js';
+import { listUnits, listCourseOverview, createUnit, updateUnit, deleteUnit, latestAttempt, mock } from '../store/pathUnits.js';
 import { Unit } from '../models/Unit.js';
 import { UserProgress } from '../models/UserProgress.js';
 export const pathUnitsRouter = express.Router();
 const teacher = [requireAuth, requireRole('TEACHER')];
 const notFound = res => res.status(404).json({ message: 'Нэгж олдсонгүй' });
 const userId = req => String(req.user._id || req.user.id);
+pathUnitsRouter.get('/path/overview', requireAuth, run(async (req, res) => res.json(await listCourseOverview(userId(req)))));
 pathUnitsRouter.get('/units/path/:courseId', requireAuth, run(async (req, res) => res.json(await listUnits(req.params.courseId, userId(req)))));
 pathUnitsRouter.post('/units/path/:courseId', ...teacher, validateUnit, run(async (req, res) => {
   const { courses } = await mock('courses');

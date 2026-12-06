@@ -1,0 +1,123 @@
+WORK_ALLOCATION.md:162: trailing whitespace.
+[32m+[m[32m#### Lab 6 (Authentication/authorization, integration, test, Docker) — TASK-03[m[41m[m
+WORK_ALLOCATION.md:163: trailing whitespace.
+[32m+[m[41m[m
+WORK_ALLOCATION.md:164: trailing whitespace.
+[32m+[m[32m- **Хариуцагч:** Г. Тэмүүжин — B242270046. **Reviewer:** TASK-04.[m[41m[m
+WORK_ALLOCATION.md:165: trailing whitespace.
+[32m+[m[32m- **Ялгаатай шинэ ажил:** TASK-02-ын `QuizAttempt`-ийг үр дүнгийн нэг эх сурвалж болгон ашиглаж, `/api/attempts/latest` болон суралцах замын progress-ийг серверээр тооцно. Өмнөх `sessionStorage`-ийн raw-answer handoff-ийг хэрэглэхгүй.[m[41m[m
+WORK_ALLOCATION.md:166: trailing whitespace.
+[32m+[m[32m- **Өөрийн endpoint:** `GET /api/path/overview` (JWT 401, нэвтэрсэн үед 200); `GET /api/units/path/:courseId` болон `GET /api/attempts/latest`-ийг тухайн хэрэглэгчээр scope хийнэ. TEACHER write endpoint-ууд 401/403 хамгаалалттай.[m[41m[m
+WORK_ALLOCATION.md:167: trailing whitespace.
+[32m+[m[32m- **UI:** Course cards-ийн нэр ба ахицыг MongoDB-оос авна. Quiz result нь restart/reload-ын дараа бодит `QuizAttempt`-аас гарна.[m[41m[m
+WORK_ALLOCATION.md:168: trailing whitespace.
+[32m+[m[32m- **Тест:** `backend/tests/task03Lab6.test.js`, `frontend/tests/Task03Lab6.test.js`, `e2e/task03-lab6.spec.js` (`@integration`).[m[41m[m
+WORK_ALLOCATION.md:169: trailing whitespace.
+[32m+[m[32m- **Shared dependency:** TASK-01-ийн JWT middleware, Dockerfile, compose, root `test:ci`; TASK-02-ын quiz submit, QuizAttempt, XP олголтыг **дахин хэрэгжүүлээгүй**.[m[41m[m
+WORK_ALLOCATION.md:170: trailing whitespace.
+[32m+[m[32m- **Acceptance:** student write 403, anonymous read 401, teacher write 201, quiz submit дараа latest score нь QuizAttempt-тай таарах, restart-д хадгалагдах, hardcoded course progress байхгүй, CI/docker smoke checks.[m[41m[m
+WORK_ALLOCATION.md:171: trailing whitespace.
+[32m+[m[32m- **Төлөв:** Багшаар урьдчилан батлуулах; тест ажиллуулж үр дүнг хавсаргах.[m[41m[m
+WORK_ALLOCATION.md:172: trailing whitespace.
+[32m+[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:9: trailing whitespace.
+[32m+[m[32m// Course cards now come from GET /api/path/overview (MongoDB).[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:21: trailing whitespace.
+[32m+[m[32m  const [courseCards, setCourseCards] = useState([]);[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:22: trailing whitespace.
+[32m+[m[32m  const [courseError, setCourseError] = useState('');[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:31: trailing whitespace.
+[32m+[m[32m  useEffect(() => {[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:32: trailing whitespace.
+[32m+[m[32m    let active = true;[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:33: trailing whitespace.
+[32m+[m[32m    setCourseError('');[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:34: trailing whitespace.
+[32m+[m[32m    // Tests with an older pathApi mock can omit the optional overview call.[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:35: trailing whitespace.
+[32m+[m[32m    const fetchOverview = typeof pathApi.getCourseOverview === 'function'[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:36: trailing whitespace.
+[32m+[m[32m      ? pathApi.getCourseOverview() : Promise.resolve([]);[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:37: trailing whitespace.
+[32m+[m[32m    Promise.resolve(fetchOverview)[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:38: trailing whitespace.
+[32m+[m[32m      .then(rows => { if (active) setCourseCards(Array.isArray(rows) ? rows : []); })[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:39: trailing whitespace.
+[32m+[m[32m      .catch(err => { if (active) setCourseError(err.message || 'Хичээл ачаалж чадсангүй'); });[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:40: trailing whitespace.
+[32m+[m[32m    return () => { active = false; };[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:41: trailing whitespace.
+[32m+[m[32m  }, [accountId, reload]);[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:42: trailing whitespace.
+[32m+[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:247: trailing whitespace.
+[32m+[m[32m        {courseError && <p role="alert" data-testid="path-courses-error">{courseError}</p>}[m[41m[m
+frontend/task-03-path/HorizontalLearningPath.jsx:249: trailing whitespace.
+[32m+[m[32m          {courseCards.map((course) => {[m[41m[m
+team-spec.json:117: trailing whitespace.
+[32m+[m[32m        "POST /api/attempts/result",[m[41m[m
+team-spec.json:118: trailing whitespace.
+[32m+[m[32m        "GET /api/path/overview"[m[41m[m
+team-spec.json:125: trailing whitespace.
+[32m+[m[32m        "e2e/task03-path.spec.js",[m[41m[m
+team-spec.json:126: trailing whitespace.
+[32m+[m[32m        "backend/tests/task03Lab6.test.js",[m[41m[m
+team-spec.json:127: trailing whitespace.
+[32m+[m[32m        "frontend/tests/Task03Lab6.test.js",[m[41m[m
+team-spec.json:128: trailing whitespace.
+[32m+[m[32m        "e2e/task03-lab6.spec.js"[m[41m[m
+team-spec.json:276: trailing whitespace.
+[32m+[m[32m      },[m[41m[m
+team-spec.json:277: trailing whitespace.
+[32m+[m[32m      {[m[41m[m
+team-spec.json:278: trailing whitespace.
+[32m+[m[32m        "taskId": "TASK-03",[m[41m[m
+team-spec.json:279: trailing whitespace.
+[32m+[m[32m        "method": "GET",[m[41m[m
+team-spec.json:280: trailing whitespace.
+[32m+[m[32m        "path": "/api/path/overview",[m[41m[m
+team-spec.json:281: trailing whitespace.
+[32m+[m[32m        "authorizedStatus": 200,[m[41m[m
+team-spec.json:282: trailing whitespace.
+[32m+[m[32m        "anonymousStatus": 401[m[41m[m
+team-spec.json:1251: trailing whitespace.
+[32m+[m[32m    {[m[41m[m
+team-spec.json:1252: trailing whitespace.
+[32m+[m[32m      "lab": 6,[m[41m[m
+team-spec.json:1253: trailing whitespace.
+[32m+[m[32m      "taskId": "TASK-06",[m[41m[m
+team-spec.json:1254: trailing whitespace.
+[32m+[m[32m      "id": "achievements-create-anonymous",[m[41m[m
+team-spec.json:1255: trailing whitespace.
+[32m+[m[32m      "method": "POST",[m[41m[m
+team-spec.json:1256: trailing whitespace.
+[32m+[m[32m      "path": "/api/achievements",[m[41m[m
+team-spec.json:1257: trailing whitespace.
+[32m+[m[32m      "body": {[m[41m[m
+team-spec.json:1258: trailing whitespace.
+[32m+[m[32m        "code": "anon-badge",[m[41m[m
+team-spec.json:1259: trailing whitespace.
+[32m+[m[32m        "title": "Нэвтрээгүй",[m[41m[m
+team-spec.json:1260: trailing whitespace.
+[32m+[m[32m        "type": "XP_TOTAL",[m[41m[m
+team-spec.json:1261: trailing whitespace.
+[32m+[m[32m        "threshold": 10[m[41m[m
+team-spec.json:1262: trailing whitespace.
+[32m+[m[32m      },[m[41m[m
+team-spec.json:1263: trailing whitespace.
+[32m+[m[32m      "expectedStatus": 401[m[41m[m
+team-spec.json:1264: trailing whitespace.
+[32m+[m[32m    },[m[41m[m
+team-spec.json:1265: trailing whitespace.
+[32m+[m[32m    {[m[41m[m
+team-spec.json:1266: trailing whitespace.
+[32m+[m[32m      "lab": 6,[m[41m[m
+team-spec.json:1267: trailing whitespace.
+[32m+[m[32m      "taskId": "TASK-06",[m[41m[m
+team-spec.json:1268: trailing whitespace.
+[32m+[m[32m      "id": "achievements-update-anonymous",[m[41m[m
+team-spec.json:1269: trailing whitespace.
+[32m+[m[32m      "method": "PUT",[m[41m[m
+team-spec.json:1270: trailing whitespace.
+[32m+[m[32m      "path": "/api/achievements/A01",[m[41m[m
+team-spec.json:1271: trai

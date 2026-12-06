@@ -159,6 +159,17 @@
 - Acceptance: 201/200/204/401/403/404/422, Node backend process restart → GET record хэвээр, network дээр /api хүсэлт, npm run test:ci.
 - Shared wiring: app/server/package (TASK-01), api.js, QuizQuestion.jsx (TASK-02 зөвхөн handoff userId), team-spec.json. PR review шаардлагатай.
 
+#### Lab 6 (Authentication/authorization, integration, test, Docker) — TASK-03
+
+- **Хариуцагч:** Г. Тэмүүжин — B242270046. **Reviewer:** TASK-04.
+- **Ялгаатай шинэ ажил:** TASK-02-ын `QuizAttempt`-ийг үр дүнгийн нэг эх сурвалж болгон ашиглаж, `/api/attempts/latest` болон суралцах замын progress-ийг серверээр тооцно. Өмнөх `sessionStorage`-ийн raw-answer handoff-ийг хэрэглэхгүй.
+- **Өөрийн endpoint:** `GET /api/path/overview` (JWT 401, нэвтэрсэн үед 200); `GET /api/units/path/:courseId` болон `GET /api/attempts/latest`-ийг тухайн хэрэглэгчээр scope хийнэ. TEACHER write endpoint-ууд 401/403 хамгаалалттай.
+- **UI:** Course cards-ийн нэр ба ахицыг MongoDB-оос авна. Quiz result нь restart/reload-ын дараа бодит `QuizAttempt`-аас гарна.
+- **Тест:** `backend/tests/task03Lab6.test.js`, `frontend/tests/Task03Lab6.test.js`, `e2e/task03-lab6.spec.js` (`@integration`).
+- **Shared dependency:** TASK-01-ийн JWT middleware, Dockerfile, compose, root `test:ci`; TASK-02-ын quiz submit, QuizAttempt, XP олголтыг **дахин хэрэгжүүлээгүй**.
+- **Acceptance:** student write 403, anonymous read 401, teacher write 201, quiz submit дараа latest score нь QuizAttempt-тай таарах, restart-д хадгалагдах, hardcoded course progress байхгүй, CI/docker smoke checks.
+- **Төлөв:** Багшаар урьдчилан батлуулах; тест ажиллуулж үр дүнг хавсаргах.
+
 ### TASK-04 · Д. Баттөмөр · Reviewer: TASK-05
 - **Хэсэг:** Багшийн өрөө (статистик, хичээл, суралцагч), Course CRUD, материал upload (frontend validation), лекц үүсгэх маягт
 - **Routes:** `/teacher`, `/teacher/courses/new`

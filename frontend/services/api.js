@@ -157,6 +157,7 @@ export const quizApi = {
 
 // 3. Learning Path & Progress Service (TASK-03)
 export const pathApi = {
+  getCourseOverview: () => authFetch('/api/path/overview'),
   async getUnits(courseId = 'C01') {
     return authFetch(`/api/units/path/${encodeURIComponent(courseId)}`);
   },
@@ -166,20 +167,8 @@ export const pathApi = {
   createUnit: (courseId, body) => authFetch(`/api/units/path/${encodeURIComponent(courseId)}`, { method: 'POST', body }),
   updateUnit: (id, body) => authFetch(`/api/units/path/${encodeURIComponent(id)}`, { method: 'PUT', body }),
   deleteUnit: (id) => authFetch(`/api/units/path/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  async getLatestAttempt(userId) {
-    // TASK-02 currently hands raw answers to this page via sessionStorage.
-    // Only import a pending attempt owned by the currently authenticated user.
-    const raw = sessionStorage.getItem('studyquest.lastAttempt');
-    let pending = null;
-    try { pending = raw ? JSON.parse(raw) : null; } catch { /* ignore malformed old data */ }
-    if (pending && pending.userId === userId && userId === authApi.getCurrentUser()?.id) {
-      await authFetch('/api/attempts/result', { method: 'POST', body: {
-        unitId: pending.unitId, answers: pending.answers, submittedAt: pending.submittedAt,
-      } });
-      if (sessionStorage.getItem('studyquest.lastAttempt') === raw) sessionStorage.removeItem('studyquest.lastAttempt');
-    }
-    return authFetch('/api/attempts/latest');
-  },
+  // Result comes from the authenticated user's QuizAttempt in MongoDB.
+  getLatestAttempt: (_userId) => authFetch('/api/attempts/latest'),
 };
 
 // 4. Course & Teacher Management Service (TASK-04)
