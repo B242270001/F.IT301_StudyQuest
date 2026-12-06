@@ -5,6 +5,7 @@ import request from "supertest";
 import { app } from "../src/app.js";
 import { QuizAttempt } from "../src/models/QuizAttempt.js";
 import { User } from "../src/models/User.js";
+import { resetStore as resetExploreStore } from "../src/store/explore.js";
 import { resetStore } from "../src/store/users.js";
 import { resetQuiz, seedQuestions } from "../src/store/quiz.js";
 import { reconnectTestDB, setupTestDB } from "./helpers/db.js";
@@ -106,6 +107,7 @@ test("POST /api/quiz/submit stores the attempt, scores it and awards XP", async 
     });
   assert.equal(res.status, 201);
   assert.equal(res.body.user, "U05");
+  assert.equal(res.body.userId, "U05");
   assert.equal(res.body.totalCount, 4);
   assert.equal(res.body.correctCount, 2);
   assert.equal(res.body.scorePercent, 50);
@@ -115,6 +117,18 @@ test("POST /api/quiz/submit stores the attempt, scores it and awards XP", async 
   const latest = await request(app).get("/api/quiz/attempts/latest").set(as("student"));
   assert.equal(latest.status, 200);
   assert.equal(latest.body.id, res.body.id);
+  assert.equal(latest.body.userId, "U05");
+});
+
+test("GET /api/courses/practice returns courses stored in MongoDB", async () => {
+  await resetExploreStore();
+  const res = await request(app).get("/api/courses/practice");
+  assert.equal(res.status, 200);
+  assert.equal(Array.isArray(res.body), true);
+  assert.ok(res.body.length >= 3);
+  const c01 = res.body.find((c) => c.id === "C01");
+  assert.equal(c01.title, "Веб систем ба технологи");
+  assert.equal(c01.totalUnits, 6);
 });
 
 test("POST /api/quiz/submit returns 422 without answers and 404 for an unknown unit", async () => {

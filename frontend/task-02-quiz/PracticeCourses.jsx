@@ -1,32 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import { quizApi } from '../services/api';
 import './PracticeCourses.css';
 
 export default function PracticeCourses({ user }) {
   const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState('loading'); // loading | ready | error
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setStatus('loading');
+    setError('');
+    try {
+      const data = await quizApi.getPracticeCourses();
+      setCourses(Array.isArray(data) ? data : data?.data || []);
+      setStatus('ready');
+    } catch (err) {
+      setError(err.message || 'Хичээлийн жагсаалтыг ачаалж чадсангүй');
+      setStatus('error');
+    }
+  }, []);
 
   useEffect(() => {
-    fetch('/api/courses/practice')
-      .then((res) => {
-        if (!res.ok) throw new Error();
-        return res.json();
-      })
-      .then((data) => {
-        setCourses(data.data || data || []);
-        setLoading(false);
-      })
-      .catch(() => {
-        fetch('/mock/courses.json')
-          .then((res) => res.json())
-          .then((data) => {
-            setCourses(data.courses || []);
-            setLoading(false);
-          })
-          .catch(() => setLoading(false));
-      });
-  }, []);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- хуудас нээгдэхэд дадлагын хичээлүүдийг татна
+    load();
+  }, [load]);
 
   return (
     <div className="practice-page" data-testid="page-practice">
@@ -40,12 +39,24 @@ export default function PracticeCourses({ user }) {
           </p>
         </header>
 
-        {loading ? (
-          <div className="practice-state" role="status">
+        {status === 'loading' ? (
+          <div className="practice-state" role="status" data-testid="practice-loading">
             <p>Ачаалж байна...</p>
           </div>
+        ) : status === 'error' ? (
+          <div className="practice-state" role="alert" data-testid="practice-error">
+            <p>{error}</p>
+            <button
+              type="button"
+              className="practice-btn"
+              data-testid="practice-retry-btn"
+              onClick={load}
+            >
+              Дахин оролдох
+            </button>
+          </div>
         ) : courses.length === 0 ? (
-          <div className="practice-state">
+          <div className="practice-state" data-testid="practice-empty">
             <p>Дадлага хичээл одоогоор алга байна.</p>
             <Link className="practice-btn" to="/explore">
               Хичээлийн сан руу очих
