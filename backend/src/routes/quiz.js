@@ -8,6 +8,7 @@ import {
   deleteQuestion,
   findQuestion,
   latestAttempt,
+  listPracticeCourses,
   listQuestions,
   submitAttempt,
   updateQuestion,
@@ -18,6 +19,14 @@ export const quizRouter = Router();
 
 const sendError = (res, { status, message, field }) => res.status(status).json({ message, field });
 const notFound = (res) => res.status(404).json({ message: "Асуулт олдсонгүй" });
+
+/* ---------- Дадлагын хичээлүүд (MongoDB Course) ---------- */
+quizRouter.get(
+  "/courses/practice",
+  asyncHandler(async (_req, res) => {
+    res.status(200).json(await listPracticeCourses());
+  }),
+);
 
 /* ---------- Оюутан ---------- */
 quizRouter.use("/quiz", requireAuth);

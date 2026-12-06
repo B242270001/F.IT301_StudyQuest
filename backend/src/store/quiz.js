@@ -1,4 +1,5 @@
 // TASK-02 (Lab 5): QuizQuestion, QuizAttempt — MongoDB/Mongoose store (in-memory cache байхгүй).
+import { Course } from "../models/explore.js";
 import { QuizAttempt } from "../models/QuizAttempt.js";
 import { QuizQuestion } from "../models/QuizQuestion.js";
 import { User } from "../models/User.js";
@@ -79,3 +80,6 @@ export async function submitAttempt(user, unitId, rawAnswers) {
 }
 
 export const latestAttempt = (userId) => QuizAttempt.findOne({ user: userId }).sort({ createdAt: -1 });
+
+export const listPracticeCourses = () =>
+  Course.find({}).select("-_id -__v").sort({ id: 1 }).lean();

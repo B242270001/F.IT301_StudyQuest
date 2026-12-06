@@ -26,6 +26,7 @@ const attemptSchema = new mongoose.Schema(
 attemptSchema.set("toJSON", {
   transform(_doc, ret) {
     ret.id = String(ret._id);
+    ret.userId = ret.user;
     ret.submittedAt = ret.createdAt;
     delete ret._id;
     delete ret.createdAt;

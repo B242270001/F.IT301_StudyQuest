@@ -132,6 +132,9 @@ export const avatarApi = {
 const LAST_ATTEMPT_KEY = 'studyquest.lastAttempt';
 
 export const quizApi = {
+  // GET /api/courses/practice — MongoDB-ийн дадлагын хичээлийн жагсаалт
+  getPracticeCourses: () => authFetch('/api/courses/practice'),
+
   // GET /api/quiz/:unitId — зөв хариултгүй асуултууд. Нэгж байхгүй бол ApiError(status 404).
   getQuestions: (unitId) => authFetch(`/api/quiz/${encodeURIComponent(unitId)}`),
 
@@ -142,7 +145,14 @@ export const quizApi = {
   // POST /api/quiz/submit — оролдлогыг MongoDB-д хадгална; үр дүнг /quiz/result хуудас уншина.
   async submit(unitId, answers) {
     const attempt = await authFetch('/api/quiz/submit', { method: 'POST', body: { unitId, answers } });
-    sessionStorage.setItem(LAST_ATTEMPT_KEY, JSON.stringify(attempt));
+    const userId = attempt.userId || attempt.user || authApi.getCurrentUser()?.id;
+    const normalizedAnswers = Array.isArray(attempt.answers)
+      ? attempt.answers.map((a) => ({ ...a, questionId: a.questionId || a.question }))
+      : answers;
+    sessionStorage.setItem(
+      LAST_ATTEMPT_KEY,
+      JSON.stringify({ ...attempt, userId, answers: normalizedAnswers }),
+    );
     return attempt;
   },
 
