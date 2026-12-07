@@ -1,0 +1,91 @@
+/* StudyQuest — нийтлэг өнгө, хөдөлгөөн (docs/idea/designV3.md §2, §6)
+   Хуудас бүр өөрийн CSS-тэй ч өнгө, булан, хөдөлгөөнийг эндээс авна.
+   Угтвар: хувьсагч --brand-*, keyframes brand-* (TASK-03 `sq-`, TASK-06 `ui-` угтвартай давхцахгүй). */
+:root {
+  --brand-primary: #7c5cfc;
+  --brand-primary-hover: #6845e8;
+  --brand-primary-soft: #f3f0ff;
+  --brand-bg: #f7f8fc;
+  --brand-card: #ffffff;
+  --brand-ink: #252538;
+  --brand-muted: #77778c;
+  --brand-line: #eae6f3;
+  --brand-success: #58cc02;
+  --brand-success-ink: #3c8f00;
+  --brand-success-soft: #ecfbe0;
+  --brand-error: #ff5b6e;
+  --brand-error-ink: #d6334a;
+  --brand-error-soft: #fff0f2;
+  --brand-reward: #ffc857;
+  --brand-reward-ink: #9a6a00;
+  --brand-reward-soft: #fff6e0;
+  --brand-code-bg: #1f1b33;
+  --brand-radius-card: 20px;
+  --brand-radius-btn: 12px;
+  --brand-shadow: 0 1px 2px rgba(37, 37, 56, 0.04), 0 8px 24px rgba(124, 92, 252, 0.08);
+  --brand-shadow-hover: 0 2px 4px rgba(37, 37, 56, 0.05), 0 14px 32px rgba(124, 92, 252, 0.16);
+  --brand-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- Хөдөлгөөн ---------- */
+@keyframes brand-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes brand-pop {
+  0% { opacity: 0; transform: scale(0.85); }
+  60% { opacity: 1; transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes brand-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(88, 204, 2, 0.45); }
+  100% { box-shadow: 0 0 0 14px rgba(88, 204, 2, 0); }
+}
+
+@keyframes brand-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes brand-float-up {
+  0% { opacity: 0; transform: translateY(6px) scale(0.9); }
+  20% { opacity: 1; transform: translateY(0) scale(1.05); }
+  100% { opacity: 0; transform: translateY(-34px) scale(1); }
+}
+
+@keyframes brand-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes brand-fill {
+  from { width: 0; }
+}
+
+@keyframes brand-shimmer {
+  to { background-position: -200% 0; }
+}
+
+/* Жагсаалтын элементүүд дараалан гарч ирнэ: style={{ '--i': index }}
+   fill-mode: backwards — дууссаны дараа transform-ийг чөлөөлж, hover-ийн хөдөлгөөнд саад болохгүй */
+.brand-enter {
+  animation: brand-fade-up 0.45s var(--brand-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* Анимейшн тест (Playwright)-ийг удаашруулахгүй, reduce-motion үед бүгд унтарна */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
