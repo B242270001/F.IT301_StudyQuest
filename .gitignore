@@ -34,3 +34,4 @@ test-results/
 
 # Deploy-ийн хувийн заавар (local-д л хадгална)
 DEPLOY.md
+atlas-credentials.env
