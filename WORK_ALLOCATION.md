@@ -13,7 +13,7 @@
 | TASK-02 | Мөнхбаяр | B242270058| B242270058@must.edu.mn  | Practice, Quiz engine |
 | TASK-03 | Г. Тэмүүжин | B242270046 | temkagg1117@gmail.com | Learning path, Quiz result, Mock store |
 | TASK-04 | Д. Баттөмөр | B242270025 | b242270025@must.edu.mn | Багшийн өрөө, Course CRUD, Upload |
-| TASK-05 | Хүслэн О. | REPLACE_WITH_STUDENT_CODE | otgoohuslen0918@gmail.com | Explore, Topics, Lecture |
+| TASK-05 | О. Хүслэн | B242270073 | otgoohuslen0918@gmail.com | Explore, Topics, Lecture |
 | TASK-06 | Цогжавхлан Б. | B222270838 | b222270838@must.edu.mn | Leaderboard, UI states, E2E, Docker |
 
 ## 2. Модулийн эзэмшил (12 хуудас, 22 endpoint)
@@ -212,7 +212,7 @@
 - **Файл:** `backend/src/routes/uploads.js`, `backend/src/models/Material.js`, `backend/src/routes/teacher.js` (owner check), `backend/src/store/teacher.js` (`findCourseOwner`), `backend/src/validators/teacherCourse.js` (`validateUpload`), `frontend/services/api.js`, `frontend/task-04-teacher/TeacherCourseForm.jsx`
 - **Тест:** `backend/tests/teacherLab6.test.js` (`test:ci`-д нэмсэн), `frontend/tests/CourseForm.test.jsx` (upload 2 тест); endpoint `teacher-material-upload-anonymous`, `teacher-course-update-anonymous`
 
-### TASK-05 · Хүслэн О. · Reviewer: TASK-06
+### TASK-05 · О. Хүслэн · Reviewer: TASK-06
 - **Хэсэг:** Хичээлийн сан (хайлт, шүүлт), сэдвийн жагсаалт
 - **Routes:** `/explore`, `/topics/:courseId`
 - **Файл:** `frontend/src/features/explore/ExploreCourses.jsx`, `frontend/src/features/topics/UnitTopics.jsx`
@@ -222,6 +222,13 @@
   1. "React" гэж хайхад зөвхөн холбогдох хичээл үлдэж, олдохгүй бол хоосон төлөв болон цэвэрлэх товч харагдана.
   2. Хайлтын утга, ангиллын шүүлтүүр URL-ийн `?search=&category=` параметртэй sync хийнэ.
   3. Сэдэв сонгоход тухайн сэдвийн лекцийн жагсаалт зөв харагдана.
+
+#### Lab 6 (Authentication, authorization, test) — TASK-05
+- **Эрхийн дүрэм:** `GET /api/courses/explore`, `GET /api/courses/:courseId/topics`, `GET /api/lectures/:id`, `POST /api/lectures/:id/knowledge-check` — нэвтэрсэн (STUDENT/TEACHER) хэрэглэгч; token-гүй, хуурамч, logout хийсэн token → **401**. `PUT /api/lectures/:id`, `DELETE /api/lectures/:id` — зөвхөн **TEACHER**, оюутан → **403** (эрхийг лекц хайхаас өмнө шалгана, тиймээс байхгүй id дээр ч оюутанд 403).
+- **Хэрэгжилт:** `backend/src/routes/explore.js` — TASK-01-ийн `requireAuth`, `requireRole("TEACHER")` middleware-ийг route бүрт холбов (router нь `/api` дээр бусад router-тэй хамт суудаг тул `router.use()` ашиглаагүй).
+- **Frontend:** `ExploreCourses.jsx`, `LectureDetail.jsx` — API 401 буцаахад "Нэвтрэх хугацаа дууссан" мэдэгдэл ба `/login` холбоос харуулна; бусад алдаанд хуучин "Дахин оролдох" хэвээр.
+- **Тест:** `backend/tests/explore.test.js` (6 шинэ Lab 6 тест: 401 / хуурамч token / logout / оюутанд 403 / багшид 200·204), `frontend/tests/LectureDetail.test.jsx` (Bearer header, 401, 500). `persistence.test.js`, `teacher*.test.js`-ийн `/api/lectures`, `/api/courses` дуудлагад token нэмэв.
+- **team-spec.json:** `authScenario.protected`/`roleProtected`-д TASK-05 endpoint-ууд, `endpoints`-д `lab: 6` бүхий 6 anonymous 401 scenario, `teamMembers[TASK-05]`-ийн endpoint/тестийн жагсаалтыг шинэчилсэн.
 
 ### TASK-06 · Цогжавхлан Б. · Reviewer: TASK-01
 - **Хэсэг:** Чансаа, лекцийн дэлгэрэнгүй (Render demo, Knowledge Check, багшийн засах/устгах), нийтлэг UI төлөв component, responsive layout, validation/smoke/responsive Playwright scenario

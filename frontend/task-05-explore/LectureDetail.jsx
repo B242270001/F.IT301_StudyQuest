@@ -132,7 +132,7 @@ export default function LectureDetail({ user }) {
     let active = true;
     loadLecture(id, studentId)
       .then((data) => active && setResult({ key, status: data ? "ready" : "not-found", data }))
-      .catch(() => active && setResult({ key, status: "error" }));
+      .catch((err) => active && setResult({ key, status: "error", code: err?.status }));
     return () => {
       active = false;
     };
@@ -172,8 +172,17 @@ export default function LectureDetail({ user }) {
       )}
       {status === "error" && (
         <div className="lec-state" data-testid="state-error" role="alert">
-          <p>Алдаа гарлаа</p>
-          <button type="button" className="lec-btn" onClick={() => setAttempt(attempt + 1)}>Дахин оролдох</button>
+          {result.code === 401 ? (
+            <>
+              <p data-testid="state-unauthorized">Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.</p>
+              <Link to="/login" className="lec-btn">Нэвтрэх</Link>
+            </>
+          ) : (
+            <>
+              <p>Алдаа гарлаа</p>
+              <button type="button" className="lec-btn" onClick={() => setAttempt(attempt + 1)}>Дахин оролдох</button>
+            </>
+          )}
         </div>
       )}
       {status === "not-found" && (

@@ -144,7 +144,7 @@ test("uploaded material link is saved on a lecture; forged links are rejected (4
     .set(teacher)
     .send({ ...base, materials: [up.material] });
   assert.equal(ok.status, 201);
-  const lecture = await request(app).get(`/api/lectures/${ok.body.lecture.id}`);
+  const lecture = await request(app).get(`/api/lectures/${ok.body.lecture.id}`).set(teacher);
   assert.equal(lecture.body.materials[0].url, up.material.url);
 
   const forged = await request(app)

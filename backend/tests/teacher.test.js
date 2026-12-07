@@ -71,7 +71,7 @@ test("course CRUD: create 201 → listed → update 200 → delete 204 → gone"
   assert.ok(overview.body.courses.some((c) => c.id === id && c.title === NEW_COURSE.title));
 
   // Хичээлийн сангаас (TASK-05) ч харагдана — нэг өгөгдлийн эх үүсвэр
-  const explore = await request(app).get("/api/courses/explore");
+  const explore = await request(app).get("/api/courses/explore").set(teacher);
   assert.ok(explore.body.some((c) => c.id === id));
 
   const updated = await request(app)
@@ -154,11 +154,11 @@ test("POST /api/teacher/lectures creates a topic + lecture readable via /api/lec
       knowledgeCheck: [{ question: "Компонент гэж юу вэ?", options: ["UI хэсэг", "Өгөгдлийн сан"] }],
     });
   assert.equal(res.status, 201);
-  const lecture = await request(app).get(`/api/lectures/${res.body.lecture.id}`);
+  const lecture = await request(app).get(`/api/lectures/${res.body.lecture.id}`).set(teacher);
   assert.equal(lecture.status, 200);
   assert.equal(lecture.body.title, "Анхны компонент");
 
-  const topics = await request(app).get(`/api/courses/${body.course.id}/topics`);
+  const topics = await request(app).get(`/api/courses/${body.course.id}/topics`).set(teacher);
   assert.equal(topics.status, 200);
 });
 
