@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { pathApi } from "../services/api";
+import Avatar from '../components/avatar/Avatar';
 import "./QuizResult.css";
 
 export default function QuizResult({ user }) {
@@ -166,63 +167,10 @@ export default function QuizResult({ user }) {
               <span className="qr-confetti qr-conf-orange" />
               <span className="qr-confetti qr-conf-dot" />
 
-              {/* Хүүхдийн вектор дүрс */}
-              <svg
-                width="140"
-                height="165"
-                viewBox="0 0 140 165"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                {/* Сүүдэр */}
-                <ellipse cx="70" cy="154" rx="34" ry="5" fill="#cbd5e1" opacity="0.6" />
-                {/* Хөл / Өмд */}
-                <rect x="52" y="114" width="14" height="32" rx="4" fill="#312e81" />
-                <rect x="74" y="114" width="14" height="32" rx="4" fill="#312e81" />
-                {/* Гутал */}
-                <rect x="48" y="142" width="19" height="8" rx="4" fill="#ffffff" />
-                <rect x="73" y="142" width="19" height="8" rx="4" fill="#ffffff" />
-                {/* Зүүн гар */}
-                <path
-                  d="M46 78L29 102"
-                  stroke="#6d28d9"
-                  strokeWidth="13"
-                  strokeLinecap="round"
-                />
-                <circle cx="26" cy="105" r="6" fill="#f6ad7b" />
-                {/* Баруун гар */}
-                <path
-                  d="M94 78L104 106"
-                  stroke="#6d28d9"
-                  strokeWidth="13"
-                  strokeLinecap="round"
-                />
-                <circle cx="105" cy="110" r="6" fill="#f6ad7b" />
-                {/* Их бие / Цамц */}
-                <rect x="44" y="70" width="52" height="48" rx="14" fill="#6338f0" />
-                <rect x="57" y="96" width="26" height="12" rx="4" fill="#7c5dfa" />
-                {/* Хүзүү */}
-                <rect x="64" y="60" width="12" height="12" rx="4" fill="#e59866" />
-                {/* Толгой */}
-                <circle cx="70" cy="44" r="22" fill="#f6ad7b" />
-                {/* Чих */}
-                <circle cx="47" cy="45" r="5" fill="#f6ad7b" />
-                <circle cx="93" cy="45" r="5" fill="#f6ad7b" />
-                {/* Үс */}
-                <path
-                  d="M46 42C46 25 57 17 72 17C85 17 95 25 94 40C89 33 82 31 70 31C58 31 50 35 46 42Z"
-                  fill="#272448"
-                />
-                {/* Нүд ба Инээмсэглэл */}
-                <circle cx="62" cy="44" r="2.3" fill="#1e1b4b" />
-                <circle cx="78" cy="44" r="2.3" fill="#1e1b4b" />
-                <path
-                  d="M64 52C66.5 55 73.5 55 76 52"
-                  stroke="#1e1b4b"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
+              {/* Хэрэглэгчийн өөрийн дүр (TASK-01 Avatar, MongoDB avatarConfig) — өрөө, quiz-тэй ижил */}
+              <div className="qr-user-avatar">
+                <Avatar config={user?.avatarConfig} animated title="Миний дүр" />
+              </div>
             </div>
           </div>
 
