@@ -99,7 +99,7 @@
 
 .practice-card:hover {
   border-color: var(--pr-primary);
-  transform: translateY(-2px);
+  transform: translateY(-4px);
   box-shadow: 0 2px 4px rgba(40, 35, 61, 0.05), 0 12px 28px rgba(124, 92, 252, 0.14);
 }
 
@@ -259,4 +259,131 @@
   border-radius: inherit;
   background: var(--pr-primary);
   transition: width 0.4s ease;
+}
+
+/* ===== Lab 6: амьд байдал — толгой хэсгийн статистик, дүрс, хөдөлгөөн ===== */
+.practice-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.practice-stats {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+}
+
+.practice-stats > div {
+  min-width: 110px;
+  padding: 12px 16px;
+  border: 1px solid var(--pr-line);
+  border-radius: 16px;
+  background: var(--pr-card);
+  box-shadow: var(--pr-shadow);
+}
+
+.practice-stats dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pr-muted);
+}
+
+.practice-stats dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--pr-ink);
+}
+
+.practice-stat-xp dd {
+  color: #9a6a00;
+}
+
+.practice-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: auto;
+  border-radius: 14px;
+  background: var(--pr-soft);
+  font-size: 22px;
+  transition: transform 0.2s var(--brand-ease, ease);
+}
+
+.practice-card:hover .practice-icon {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+.practice-card-top .practice-tag {
+  order: 2;
+}
+
+.practice-badge.done {
+  background: #ecfbe0;
+  color: #3c8f00;
+}
+
+.practice-card.done {
+  border-color: #b8ea8c;
+}
+
+.practice-card.done .practice-progress-fill {
+  background: #58cc02;
+}
+
+/* Ахицын мөр нээгдэх үед дүүрнэ */
+.practice-progress-fill {
+  animation: brand-fill 0.9s var(--brand-ease, ease) both;
+  animation-delay: 0.25s;
+}
+
+.practice-btn {
+  box-shadow: 0 3px 0 var(--pr-primary-dark);
+  transition: background 0.15s, transform 0.1s, box-shadow 0.1s;
+}
+
+.practice-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--pr-primary-dark);
+}
+
+.practice-btn:hover .practice-arrow,
+.practice-btn:hover {
+  letter-spacing: 0.01em;
+}
+
+/* Ачаалж байх үеийн skeleton */
+.practice-skeleton {
+  min-height: 250px;
+  background: linear-gradient(90deg, #f0edf9 25%, #f8f6fe 50%, #f0edf9 75%);
+  background-size: 200% 100%;
+  animation: brand-shimmer 1.2s linear infinite;
+}
+
+.practice-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (max-width: 600px) {
+  .practice-stats {
+    width: 100%;
+  }
+
+  .practice-stats > div {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+
+  .practice-stats dd {
+    font-size: 18px;
+  }
 }

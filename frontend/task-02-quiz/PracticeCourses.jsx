@@ -4,6 +4,11 @@ import Navbar from '../components/Navbar';
 import { pathApi, quizApi } from '../services/api';
 import './PracticeCourses.css';
 
+// Хичээлийн дүрс: course.icon (TASK-04 форм) эсвэл ангиллаар
+const ICONS = { web: '🌐', os: '🖥️', db: '🗄️', code: '💻', mobile: '📱', ai: '🤖' };
+const CATEGORY_ICON = { WEB: '🌐', OS: '🖥️', DATABASE: '🗄️', PROGRAMMING: '💻' };
+const courseIcon = (c) => ICONS[c.icon] || CATEGORY_ICON[c.category] || '📘';
+
 export default function PracticeCourses({ user }) {
   const [courses, setCourses] = useState([]);
   // courseId → биелэлт % (TASK-03-ийн GET /api/path/overview, нэвтэрсэн хэрэглэгчийн ахиц)
@@ -46,16 +51,39 @@ export default function PracticeCourses({ user }) {
       <Navbar user={user} />
       <main className="practice-main">
         <header className="practice-head">
-          <span className="practice-eyebrow">Дадлага</span>
-          <h1>Дадлага хичээл сонгох</h1>
-          <p className="practice-lead">
-            Мэдлэгээ баталгаажуулж, интерактив тестийг шийдэж XP цуглуулаарай.
-          </p>
+          <div className="practice-head-text">
+            <span className="practice-eyebrow">Дадлага</span>
+            <h1>Дадлага хичээл сонгох</h1>
+            <p className="practice-lead">
+              Мэдлэгээ баталгаажуулж, интерактив тестийг шийдэж XP цуглуулаарай.
+            </p>
+          </div>
+          {status === 'ready' && courses.length > 0 && (
+            <dl className="practice-stats" aria-label="Миний ахиц">
+              <div className="brand-enter" style={{ '--i': 0 }}>
+                <dt>Хичээл</dt>
+                <dd>{courses.length}</dd>
+              </div>
+              <div className="brand-enter" style={{ '--i': 1 }}>
+                <dt>Дундаж биелэлт</dt>
+                <dd>
+                  {Math.round(courses.reduce((sum, c) => sum + (progress[c.id] ?? 0), 0) / courses.length)}%
+                </dd>
+              </div>
+              <div className="brand-enter practice-stat-xp" style={{ '--i': 2 }}>
+                <dt>Нийт XP</dt>
+                <dd>⚡ {(user?.totalXp ?? 0).toLocaleString('en-US')}</dd>
+              </div>
+            </dl>
+          )}
         </header>
 
         {status === 'loading' ? (
-          <div className="practice-state" role="status" data-testid="practice-loading">
-            <p>Ачаалж байна...</p>
+          <div className="practice-grid" role="status" data-testid="practice-loading">
+            <span className="practice-sr">Ачаалж байна...</span>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="practice-card practice-skeleton" aria-hidden="true" />
+            ))}
           </div>
         ) : status === 'error' ? (
           <div className="practice-state" role="alert" data-testid="practice-error">
@@ -84,15 +112,25 @@ export default function PracticeCourses({ user }) {
           </div>
         ) : (
           <div className="practice-grid">
-            {courses.map((course) => (
+            {courses.map((course, index) => (
               <article
                 key={course.id}
-                className={`practice-card${course.isFeatured ? ' featured' : ''}`}
+                className={`practice-card brand-enter${course.isFeatured ? ' featured' : ''}${
+                  (progress[course.id] ?? 0) >= 100 ? ' done' : ''
+                }`}
+                style={{ '--i': index }}
                 data-testid="practice-course-card"
               >
                 <div className="practice-card-top">
+                  <span className="practice-icon" aria-hidden="true">
+                    {courseIcon(course)}
+                  </span>
                   <span className="practice-tag">{course.category || 'PROGRAMMING'}</span>
-                  {course.isFeatured && <span className="practice-badge">★ Онцлох</span>}
+                  {(progress[course.id] ?? 0) >= 100 ? (
+                    <span className="practice-badge done">✓ Дууссан</span>
+                  ) : (
+                    course.isFeatured && <span className="practice-badge">★ Онцлох</span>
+                  )}
                 </div>
                 <h2>{course.title}</h2>
                 <p className="practice-desc">{course.description}</p>
