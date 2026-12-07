@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AdminQuestions from "../task-02-quiz/AdminQuestions";
+import PracticeCourses from "../task-02-quiz/PracticeCourses";
 import QuizQuestion from "../task-02-quiz/QuizQuestion";
 
 const student = { id: "U05", role: "STUDENT", displayName: "Б. Тэмүүлэн", token: "tok" };
@@ -70,7 +71,19 @@ describe("TASK-02: QuizQuestion on /api/quiz", () => {
   });
 
   it("submits the attempt via POST /api/quiz/submit after the last question and opens /quiz/result", async () => {
-    const attempt = { id: "a1", unitId: "UN04", correctCount: 2, totalCount: 2, scorePercent: 100, xpEarned: 20 };
+    const attempt = {
+      id: "a1",
+      user: "U05",
+      unitId: "UN04",
+      answers: [
+        { question: "Q01", answer: "Block", isCorrect: true },
+        { question: "Q02", answer: "Худал", isCorrect: true },
+      ],
+      correctCount: 2,
+      totalCount: 2,
+      scorePercent: 100,
+      xpEarned: 20,
+    };
     const fetch = serve({
       "GET /api/quiz/UN04": () => json(200, QUESTIONS),
       "POST /api/quiz/check": () => json(200, { correct: true, correctAnswer: "x", explanation: "" }),
@@ -88,7 +101,10 @@ describe("TASK-02: QuizQuestion on /api/quiz", () => {
       unitId: "UN04",
       answers: [{ questionId: "Q01", answer: "Block" }, { questionId: "Q02", answer: "Худал" }],
     });
-    expect(JSON.parse(sessionStorage.getItem("studyquest.lastAttempt")).xpEarned).toBe(20);
+    const savedAttempt = JSON.parse(sessionStorage.getItem("studyquest.lastAttempt"));
+    expect(savedAttempt.xpEarned).toBe(20);
+    expect(savedAttempt.userId).toBe("U05");
+    expect(savedAttempt.answers.map((a) => a.questionId)).toEqual(["Q01", "Q02"]);
   });
 
   it("shows state-not-found when the unit does not exist (404)", async () => {
@@ -161,5 +177,41 @@ describe("TASK-02: AdminQuestions on /api/admin/questions", () => {
     serve({ "GET /api/admin/questions": () => json(500, { message: "Серверийн алдаа гарлаа" }) });
     render(<MemoryRouter><AdminQuestions user={teacher} /></MemoryRouter>);
     expect(await screen.findByTestId("questions-error")).toHaveTextContent("Серверийн алдаа гарлаа");
+  });
+});
+
+describe("TASK-02: PracticeCourses on /api/courses/practice", () => {
+  const COURSES = [
+    { id: "C01", title: "Веб систем ба технологи", description: "Веб суурь", category: "WEB", isFeatured: true, totalUnits: 6 },
+    { id: "C02", title: "Үйлдлийн систем", description: "OS суурь", category: "OS", isFeatured: false, totalUnits: 2 },
+  ];
+
+  it("loads courses from GET /api/courses/practice without calling /mock/courses.json", async () => {
+    const fetch = serve({ "GET /api/courses/practice": () => json(200, COURSES) });
+    render(<MemoryRouter><PracticeCourses user={student} /></MemoryRouter>);
+    expect(screen.getByTestId("practice-loading")).toBeInTheDocument();
+    expect(await screen.findByText("Веб систем ба технологи")).toBeInTheDocument();
+    expect(screen.getAllByTestId("practice-course-card")).toHaveLength(2);
+    // Зөвхөн /api руу (хичээл + TASK-03-ийн биелэлт %), mock файл хэзээ ч дуудахгүй
+    expect(fetch.mock.calls.some(([url]) => url === "/api/courses/practice")).toBe(true);
+    expect(fetch.mock.calls.every(([url]) => url.startsWith("/api/"))).toBe(true);
+  });
+
+  it("shows an error state and retries when GET /api/courses/practice fails", async () => {
+    let fail = true;
+    serve({
+      "GET /api/courses/practice": () => (fail ? json(500, { message: "Серверийн алдаа гарлаа" }) : json(200, COURSES)),
+    });
+    render(<MemoryRouter><PracticeCourses user={student} /></MemoryRouter>);
+    expect(await screen.findByTestId("practice-error")).toHaveTextContent("Серверийн алдаа гарлаа");
+    fail = false;
+    fireEvent.click(screen.getByTestId("practice-retry-btn"));
+    expect(await screen.findByText("Веб систем ба технологи")).toBeInTheDocument();
+  });
+
+  it("shows an empty state when no practice courses exist", async () => {
+    serve({ "GET /api/courses/practice": () => json(200, []) });
+    render(<MemoryRouter><PracticeCourses user={student} /></MemoryRouter>);
+    expect(await screen.findByTestId("practice-empty")).toBeInTheDocument();
   });
 });

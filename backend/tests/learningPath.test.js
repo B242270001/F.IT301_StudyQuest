@@ -5,6 +5,7 @@ import { app, createApp } from '../src/app.js';
 import { setupTestDB, reconnectTestDB } from './helpers/db.js';
 import { seedUsers } from '../src/store/users.js';
 import { seedPathData } from '../src/store/pathUnits.js';
+import { seedExplore } from '../src/store/explore.js';
 import { UserProgress } from '../src/models/UserProgress.js';
 setupTestDB();
 let teacher, student;
@@ -14,7 +15,8 @@ async function login(username, password) {
   return { Authorization: `Bearer ${response.body.token}` };
 }
 before(async () => {
-  await seedUsers(); await seedPathData();
+  // Хичээлийн байгаа эсэхийг MongoDB-ийн Course-оос шалгадаг тул explore seed хэрэгтэй
+  await seedUsers(); await seedExplore(); await seedPathData();
   teacher = await login('bagsh', 'teacher123'); student = await login('temuulen', 'student123');
 });
 const path = '/api/learning-paths';

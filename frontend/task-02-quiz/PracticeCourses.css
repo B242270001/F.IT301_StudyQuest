@@ -169,6 +169,7 @@
   justify-content: center;
   min-height: 40px;
   padding: 8px 16px;
+  border: none;
   border-radius: 12px;
   background: var(--pr-primary);
   color: #ffffff;
@@ -176,6 +177,7 @@
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
   transition: background 0.15s;
 }
 
@@ -221,4 +223,40 @@
   .practice-card:hover {
     transform: none;
   }
+}
+
+/* Биелэлт % (GET /api/path/overview) */
+.practice-progress {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.practice-progress + .practice-card-foot {
+  margin-top: 12px;
+}
+
+.practice-progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--pr-muted);
+}
+
+.practice-progress-label strong {
+  color: var(--pr-primary);
+}
+
+.practice-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--pr-line);
+  overflow: hidden;
+}
+
+.practice-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pr-primary);
+  transition: width 0.4s ease;
 }
