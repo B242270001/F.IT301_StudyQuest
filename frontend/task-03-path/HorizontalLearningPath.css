@@ -800,3 +800,5 @@
     gap: 10px 18px;
   }
 }
+/* ===== Хөдөлгөөн (frontend/styles/brand.css) — замын зангилаанууд "тавигдана" ===== */
+.sq-node-btn-wrap { animation: brand-pop 0.4s var(--brand-ease, ease) 0.1s backwards; }

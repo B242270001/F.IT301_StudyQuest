@@ -349,3 +349,23 @@
 @media (prefers-reduced-motion: reduce) {
   .explore-page * { transition: none !important; animation: none !important; }
 }
+
+/* ===== Хөдөлгөөн (frontend/styles/brand.css) — хуудас нээгдэхэд элементүүд дараалан гарч ирнэ ===== */
+.explore-hero { animation: brand-fade-up 0.45s var(--brand-ease, ease) backwards; }
+.explore-bar { animation: brand-fade-up 0.45s var(--brand-ease, ease) 0.08s backwards; }
+.explore-courses > li { animation: brand-fade-up 0.45s var(--brand-ease, ease) backwards; }
+.explore-courses > li:nth-child(2) { animation-delay: 0.07s; }
+.explore-courses > li:nth-child(3) { animation-delay: 0.14s; }
+.explore-courses > li:nth-child(4) { animation-delay: 0.21s; }
+.explore-courses > li:nth-child(n + 5) { animation-delay: 0.28s; }
+.explore-detail { animation: brand-fade-up 0.45s var(--brand-ease, ease) 0.15s backwards; }
+.explore-timeline > li { animation: brand-fade-up 0.4s var(--brand-ease, ease) backwards; }
+.explore-timeline > li:nth-child(2) { animation-delay: 0.05s; }
+.explore-timeline > li:nth-child(3) { animation-delay: 0.1s; }
+.explore-timeline > li:nth-child(4) { animation-delay: 0.15s; }
+.explore-timeline > li:nth-child(5) { animation-delay: 0.2s; }
+.explore-timeline > li:nth-child(n + 6) { animation-delay: 0.25s; }
+.explore-course .explore-icon { transition: transform 0.2s var(--brand-ease, ease); }
+.explore-course:hover .explore-icon { transform: rotate(-8deg) scale(1.08); }
+.explore-course { box-shadow: var(--ex-shadow, var(--brand-shadow)); }
+.explore-course:not(.selected):hover { box-shadow: var(--brand-shadow-hover); }

@@ -393,3 +393,18 @@
     grid-template-columns: 1fr;
   }
 }
+/* ===== Хөдөлгөөн (frontend/styles/brand.css) — үр дүн "нээгдэх" мэдрэмж ===== */
+.qr-hero-card { animation: brand-fade-up 0.5s var(--brand-ease, ease) backwards; }
+.qr-metric-card { animation: brand-pop 0.45s var(--brand-ease, ease) backwards; }
+.qr-metric-card:nth-child(1) { animation-delay: 0.15s; }
+.qr-metric-card:nth-child(2) { animation-delay: 0.25s; }
+.qr-metric-card:nth-child(3) { animation-delay: 0.35s; }
+.qr-info-card { animation: brand-fade-up 0.45s var(--brand-ease, ease) 0.4s backwards; }
+
+/* Хэрэглэгчийн дүр (frontend/components/avatar) */
+.qr-user-avatar {
+  position: relative;
+  z-index: 1;
+  width: 92px;
+  animation: brand-bob 2.4s ease-in-out 0.6s infinite;
+}

@@ -1140,3 +1140,11 @@ a.lec-topic.is-current:hover {
     transition: none !important;
   }
 }
+
+/* ===== Хөдөлгөөн (frontend/styles/brand.css) ===== */
+.lec-article { animation: brand-fade-up 0.45s var(--brand-ease, ease) backwards; }
+.lec-topic-list > li { animation: brand-fade-up 0.4s var(--brand-ease, ease) backwards; }
+.lec-topic-list > li:nth-child(2) { animation-delay: 0.05s; }
+.lec-topic-list > li:nth-child(3) { animation-delay: 0.1s; }
+.lec-topic-list > li:nth-child(4) { animation-delay: 0.15s; }
+.lec-topic-list > li:nth-child(n + 5) { animation-delay: 0.2s; }
