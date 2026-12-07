@@ -1,0 +1,32 @@
+# StudyQuest — Render Blueprint (үнэгүй Web Service)
+# Нэг Node сервер: frontend-ийн build (dist/)-ийг Express өөрөө үйлчилж, /api-г хариулна.
+# Өгөгдлийн сан: MongoDB Atlas (M0, үнэгүй) — MONGODB_URI-г Render dashboard дээр оруулна.
+# Дэлгэрэнгүй заавар: DEPLOY.md
+services:
+  - type: web
+    name: studyquest
+    runtime: node
+    plan: free
+    region: singapore
+    # NODE_ENV=production үед npm devDependency-г алгасдаг тул vite-ийг --include=dev-ээр суулгана.
+    # Root-ийн postinstall нь backend-ийн хамаарлыг (зөвхөн production) суулгана.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node backend/src/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Тестэд зориулсан mongodb-memory-server-ийн ~600MB binary-г татахгүй
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      # MongoDB Atlas-ийн connection string — Render dashboard дээр гараар оруулна (git-д орохгүй)
+      - key: MONGODB_URI
+        sync: false
+      # JWT-ийн нууц түлхүүрийг Render өөрөө санамсаргүй үүсгэнэ
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
