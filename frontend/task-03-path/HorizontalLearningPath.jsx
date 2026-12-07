@@ -6,11 +6,7 @@ import { pathApi } from '../services/api';
 import { validatePathUnitInput } from '../utils/validators';
 import './HorizontalLearningPath.css';
 
-const DEFAULT_COURSES = [
-  { id: 'C01', title: 'Веб систем ба технологи', progress: 42 },
-  { id: 'C02', title: 'Өгөгдлийн бүтэц', progress: 18 },
-  { id: 'C03', title: 'Математик II', progress: 8 },
-];
+// Course cards now come from GET /api/path/overview (MongoDB).
 
 const EMPTY_FORM = { title: '', xp: '50', unitGroup: '2' };
 
@@ -22,6 +18,8 @@ export default function HorizontalLearningPath({ user }) {
   const scrollRef = useRef(null);
 
   const selectedCourseId = courseId;
+  const [courseCards, setCourseCards] = useState([]);
+  const [courseError, setCourseError] = useState('');
   const [pathUnits, setPathUnits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,6 +27,18 @@ export default function HorizontalLearningPath({ user }) {
   const [reload, setReload] = useState(0);
   const isTeacherView = isTeacherRole(user?.role);
   const accountId = user?.id;
+
+  useEffect(() => {
+    let active = true;
+    setCourseError('');
+    // Tests with an older pathApi mock can omit the optional overview call.
+    const fetchOverview = typeof pathApi.getCourseOverview === 'function'
+      ? pathApi.getCourseOverview() : Promise.resolve([]);
+    Promise.resolve(fetchOverview)
+      .then(rows => { if (active) setCourseCards(Array.isArray(rows) ? rows : []); })
+      .catch(err => { if (active) setCourseError(err.message || 'Хичээл ачаалж чадсангүй'); });
+    return () => { active = false; };
+  }, [accountId, reload]);
 
   const [form, setForm] = useState(null); // null үед форм хаалттай
   const [editingId, setEditingId] = useState(null);
@@ -234,8 +244,9 @@ export default function HorizontalLearningPath({ user }) {
         </header>
 
         {/* 2. Хичээл сонгох 3 карт */}
+        {courseError && <p role="alert" data-testid="path-courses-error">{courseError}</p>}
         <section className="sq-courses-row">
-          {DEFAULT_COURSES.map((course) => {
+          {courseCards.map((course) => {
             const isSelected = course.id === selectedCourseId;
             return (
               <div

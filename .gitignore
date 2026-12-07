@@ -29,3 +29,5 @@ backend/.env
 
 # Хуучин өрөөний зургууд (гуравдагч этгээдийн дүртэй тул repo-д оруулахгүй)
 frontend/task-01-auth/assets/archive/
+
+test-results/
