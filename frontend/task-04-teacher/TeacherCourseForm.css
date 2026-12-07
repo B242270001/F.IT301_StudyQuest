@@ -9,8 +9,8 @@
 
 .tcf-page {
   min-height: 100vh;
-  background: #f7f8fc;
-  color: #252538;
+  background: #f7f5ff;
+  color: #28233d;
   line-height: 1.5;
   color-scheme: light;
 }
@@ -112,7 +112,7 @@
 
 .tcf-page-title {
   margin: 16px 0 24px;
-  color: #252538;
+  color: #28233d;
   font-size: 28px;
   font-weight: 700;
   line-height: 1.3;
@@ -134,7 +134,7 @@
   margin-bottom: 20px;
   padding-bottom: 16px;
   border-bottom: 1px solid #eae6f3;
-  color: #252538;
+  color: #28233d;
   font-size: 18px;
   font-weight: 700;
 }
@@ -164,13 +164,13 @@
 .tcf-label {
   display: block;
   margin-bottom: 6px;
-  color: #252538;
+  color: #28233d;
   font-size: 14px;
   font-weight: 600;
 }
 
 .tcf-label-optional {
-  color: #77778c;
+  color: #817b94;
   font-weight: 400;
   font-size: 12px;
   margin-left: 4px;
@@ -184,7 +184,7 @@
   border: 1px solid #eae6f3;
   border-radius: 12px;
   background: #fff;
-  color: #252538;
+  color: #28233d;
   font-size: 14px;
   font-family: inherit;
   line-height: 1.5;
@@ -201,7 +201,7 @@
 
 .tcf-input::placeholder,
 .tcf-textarea::placeholder {
-  color: #77778c;
+  color: #817b94;
   opacity: 1;
 }
 
@@ -237,7 +237,7 @@
   display: block;
   margin-top: 4px;
   text-align: right;
-  color: #77778c;
+  color: #817b94;
   font-size: 12px;
 }
 
@@ -266,7 +266,7 @@
   border: 2px dashed #eae6f3;
   border-radius: 14px;
   background: #fafbff;
-  color: #77778c;
+  color: #817b94;
   font-size: 14px;
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s;
@@ -296,7 +296,7 @@
 
 .tcf-upload-hint {
   margin-top: 6px;
-  color: #77778c;
+  color: #817b94;
   font-size: 12px;
 }
 
@@ -331,12 +331,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #252538;
+  color: #28233d;
   font-weight: 500;
 }
 
 .tcf-file-size {
-  color: #77778c;
+  color: #817b94;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -415,7 +415,7 @@
 .tcf-kc-title {
   font-size: 14px;
   font-weight: 600;
-  color: #252538;
+  color: #28233d;
 }
 
 .tcf-kc-remove {
@@ -460,7 +460,7 @@
 
 .tcf-kc-add:disabled {
   border-color: #eae6f3;
-  color: #77778c;
+  color: #817b94;
   cursor: not-allowed;
 }
 
@@ -515,14 +515,14 @@
 .tcf-btn-primary:disabled {
   background: #eae6f3;
   box-shadow: none;
-  color: #77778c;
+  color: #817b94;
   cursor: not-allowed;
 }
 
 .tcf-btn-secondary {
   border: 1px solid #eae6f3;
   background: #fff;
-  color: #252538;
+  color: #28233d;
 }
 
 .tcf-btn-secondary:hover {
@@ -546,12 +546,60 @@
 }
 
 .tcf-state p {
-  color: #77778c;
+  color: #817b94;
   font-size: 16px;
 }
 
 .tcf-state .tcf-btn {
   min-width: 180px;
+}
+
+/* ══ Сурагчийн хуудсуудтай (Navbar, Explore, Leaderboard) ижил theme ══ */
+.tcf-page {
+  background:
+    radial-gradient(900px 380px at 85% -80px, rgba(124, 92, 252, 0.12), transparent 70%),
+    #f7f5ff;
+  color: #28233d;
+}
+
+.tcf-page,
+.tcf-page * {
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* Топ бар — components/Navbar.css-тэй ижил */
+.tcf-topbar {
+  padding: 10px 36px;
+  font: 18px/145% sans-serif;
+  letter-spacing: 0.18px;
+}
+
+/* Гарчиг — Explore hero шиг градиент */
+.tcf-page-title {
+  position: relative;
+  overflow: hidden;
+  padding: 28px 32px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #271f47 0%, #3d2d86 50%, #7c5cfc 100%);
+  box-shadow: 0 18px 40px -18px rgba(80, 56, 178, 0.55);
+  color: #fff;
+  letter-spacing: -0.02em;
+}
+
+.tcf-page-title::after {
+  content: "";
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  right: -50px;
+  top: -100px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.tcf-section {
+  box-shadow: 0 1px 2px rgba(39, 31, 71, 0.05), 0 8px 24px rgba(39, 31, 71, 0.07);
 }
 
 /* ── Responsive ── */
@@ -617,7 +665,7 @@
   border: 1px solid #eae6f3;
   border-radius: 999px;
   background: #fff;
-  color: #252538;
+  color: #28233d;
   font-size: 13px;
   font-weight: 600;
   font-family: inherit;
