@@ -8,6 +8,11 @@ import { User } from "../src/models/User.js";
 import { resetStore as resetExploreStore } from "../src/store/explore.js";
 import { resetStore } from "../src/store/users.js";
 import { resetQuiz, seedQuestions } from "../src/store/quiz.js";
+import { SEED_QUESTIONS } from "../src/store/quizSeed.js";
+
+// Seed асуултын тоо өөрчлөгдөж болох тул тогтмол тоо биш, seed-ээс тооцно.
+// UN11 нь seed асуултгүй нэгж — багшийн нэмсэн асуулт л тэнд байна.
+const NEXT_ID = `Q${String(SEED_QUESTIONS.length + 1).padStart(2, "0")}`;
 import { reconnectTestDB, setupTestDB } from "./helpers/db.js";
 
 setupTestDB();
@@ -28,7 +33,7 @@ beforeEach(async () => {
 });
 
 const newQuestion = (over = {}) => ({
-  unitId: "un07",
+  unitId: "un11",
   questionText: "  React-д state-ийг ямар hook-оор зарлах вэ?  ",
   options: ["useState", "useFetch", "useRoute", "useStyle"],
   correctAnswer: "useState",
@@ -158,14 +163,14 @@ test("POST /api/admin/questions creates a question (201) that the student then s
     .set(as("teacher"))
     .send(newQuestion());
   assert.equal(created.status, 201);
-  assert.equal(created.body.id, "Q09");
-  assert.equal(created.body.unitId, "UN07");
+  assert.equal(created.body.id, NEXT_ID);
+  assert.equal(created.body.unitId, "UN11");
   assert.equal(created.body.questionText, "React-д state-ийг ямар hook-оор зарлах вэ?");
   assert.equal(created.body.createdBy, "U10");
 
-  const list = await request(app).get("/api/quiz/UN07").set(as("student"));
+  const list = await request(app).get("/api/quiz/UN11").set(as("student"));
   assert.equal(list.status, 200);
-  assert.equal(list.body[0].id, "Q09");
+  assert.equal(list.body[0].id, NEXT_ID);
 });
 
 test("POST /api/admin/questions returns 422 for invalid input and creates nothing", async () => {
@@ -187,7 +192,7 @@ test("POST /api/admin/questions returns 422 for invalid input and creates nothin
     assert.equal(res.body.field, field);
   }
   const all = await request(app).get("/api/admin/questions").set(as("teacher"));
-  assert.equal(all.body.length, 8);
+  assert.equal(all.body.length, SEED_QUESTIONS.length);
 });
 
 test("PUT /api/admin/questions/:id updates, validates and 404s", async () => {
@@ -232,14 +237,14 @@ test("question and attempt survive a reconnect to MongoDB (no in-memory cache)",
   const submitted = await request(app)
     .post("/api/quiz/submit")
     .set(as("student"))
-    .send({ unitId: "UN07", answers: [{ questionId: created.body.id, answer: "useState" }] });
+    .send({ unitId: "UN11", answers: [{ questionId: created.body.id, answer: "useState" }] });
   assert.equal(submitted.status, 201);
 
   await reconnectTestDB();
   // Restart үед seed дахин ажиллахад одоо байгаа өгөгдөл устахгүй.
   assert.equal(await seedQuestions(), false);
 
-  const list = await request(app).get("/api/quiz/UN07").set(as("student"));
+  const list = await request(app).get("/api/quiz/UN11").set(as("student"));
   assert.equal(list.status, 200);
   assert.equal(list.body.length, 1);
   const attempt = await QuizAttempt.findById(submitted.body.id);
