@@ -177,3 +177,23 @@ test("POST /api/teacher/lectures: 422 for missing content or bad material, 404 f
   const missing = await request(app).post("/api/teacher/lectures").set(teacher).send({ ...base, courseId: "C99" });
   assert.equal(missing.status, 404);
 });
+
+/* ---------- TASK-03-тай холбоо ---------- */
+
+test("a course created by the teacher accepts learning-path units (course checked in MongoDB, not mock)", async () => {
+  const { body } = await request(app).post("/api/teacher/courses").set(teacher).send(NEW_COURSE);
+  const unit = await request(app)
+    .post(`/api/units/path/${body.course.id}`)
+    .set(teacher)
+    .send({ title: "Анхны нэгж", xp: 60, unitGroup: 1 });
+  assert.equal(unit.status, 201);
+
+  const path = await request(app).get(`/api/units/path/${body.course.id}`).set(student);
+  assert.equal(path.status, 200);
+
+  const missing = await request(app)
+    .post("/api/units/path/C99")
+    .set(teacher)
+    .send({ title: "Анхны нэгж", xp: 60, unitGroup: 1 });
+  assert.equal(missing.status, 404);
+});

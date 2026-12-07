@@ -5,6 +5,7 @@ import { validateUnit } from '../validators/learningPaths.js';
 import { listUnits, listCourseOverview, createUnit, updateUnit, deleteUnit, latestAttempt, mock } from '../store/pathUnits.js';
 import { Unit } from '../models/Unit.js';
 import { UserProgress } from '../models/UserProgress.js';
+import { Course } from '../models/explore.js';
 export const pathUnitsRouter = express.Router();
 const teacher = [requireAuth, requireRole('TEACHER')];
 const notFound = res => res.status(404).json({ message: 'Нэгж олдсонгүй' });
@@ -12,8 +13,8 @@ const userId = req => String(req.user._id || req.user.id);
 pathUnitsRouter.get('/path/overview', requireAuth, run(async (req, res) => res.json(await listCourseOverview(userId(req)))));
 pathUnitsRouter.get('/units/path/:courseId', requireAuth, run(async (req, res) => res.json(await listUnits(req.params.courseId, userId(req)))));
 pathUnitsRouter.post('/units/path/:courseId', ...teacher, validateUnit, run(async (req, res) => {
-  const { courses } = await mock('courses');
-  if (!courses.some(c => c.id === req.params.courseId)) return res.status(404).json({ message: 'Хичээл олдсонгүй' });
+  // Хичээлийг MongoDB-ээс шалгана (mock биш) — багшийн шинээр нэмсэн хичээлд ч нэгж нэмэх боломжтой
+  if (!(await Course.exists({ id: req.params.courseId }))) return res.status(404).json({ message: 'Хичээл олдсонгүй' });
   return res.status(201).json(await createUnit(req.params.courseId, req.unitData));
 }));
 pathUnitsRouter.put('/units/path/:id', ...teacher, validateUnit, run(async (req, res) => { const u = await updateUnit(req.params.id, req.unitData); return u ? res.json(u) : notFound(res); }));
