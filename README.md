@@ -80,7 +80,7 @@ npm run dev
 
 ### 🌐 Интернэтэд байршуулах (MongoDB Atlas + Render, үнэгүй)
 
-`render.yaml` бэлэн. Алхам алхмаар заавар: **[DEPLOY.md](DEPLOY.md)**.
+`render.yaml` бэлэн: Render дээр **New → Blueprint** → энэ repo → `MONGODB_URI`-д MongoDB Atlas-ийн connection string-ийг оруулна.
 
 ---
 

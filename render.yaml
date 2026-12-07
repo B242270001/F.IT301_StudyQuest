@@ -1,7 +1,7 @@
 # StudyQuest — Render Blueprint (үнэгүй Web Service)
 # Нэг Node сервер: frontend-ийн build (dist/)-ийг Express өөрөө үйлчилж, /api-г хариулна.
 # Өгөгдлийн сан: MongoDB Atlas (M0, үнэгүй) — MONGODB_URI-г Render dashboard дээр оруулна.
-# Дэлгэрэнгүй заавар: DEPLOY.md
+# Render dashboard: New → Blueprint → энэ repo → MONGODB_URI оруулна.
 services:
   - type: web
     name: studyquest

@@ -31,3 +31,6 @@ backend/.env
 frontend/task-01-auth/assets/archive/
 
 test-results/
+
+# Deploy-ийн хувийн заавар (local-д л хадгална)
+DEPLOY.md
