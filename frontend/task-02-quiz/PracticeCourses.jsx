@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import { quizApi } from '../services/api';
+import { pathApi, quizApi } from '../services/api';
 import './PracticeCourses.css';
 
 export default function PracticeCourses({ user }) {
   const [courses, setCourses] = useState([]);
+  // courseId → биелэлт % (TASK-03-ийн GET /api/path/overview, нэвтэрсэн хэрэглэгчийн ахиц)
+  const [progress, setProgress] = useState({});
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [error, setError] = useState('');
 
@@ -13,8 +15,13 @@ export default function PracticeCourses({ user }) {
     setStatus('loading');
     setError('');
     try {
-      const data = await quizApi.getPracticeCourses();
+      // Хичээлийн жагсаалт заавал; ахиц ачаалагдахгүй бол 0%-иар харуулна (хуудас эвдрэхгүй)
+      const [data, overview] = await Promise.all([
+        quizApi.getPracticeCourses(),
+        pathApi.getCourseOverview().catch(() => []),
+      ]);
       setCourses(Array.isArray(data) ? data : data?.data || []);
+      setProgress(Object.fromEntries((Array.isArray(overview) ? overview : []).map((o) => [o.id, o.progress])));
       setStatus('ready');
     } catch (err) {
       setError(err.message || 'Хичээлийн жагсаалтыг ачаалж чадсангүй');
@@ -76,6 +83,23 @@ export default function PracticeCourses({ user }) {
                 </div>
                 <h2>{course.title}</h2>
                 <p className="practice-desc">{course.description}</p>
+                {/* Биелэлт % */}
+                <div className="practice-progress" data-testid={`practice-progress-${course.id}`}>
+                  <div className="practice-progress-label">
+                    <span>Биелэлт</span>
+                    <strong>{progress[course.id] ?? 0}%</strong>
+                  </div>
+                  <div
+                    className="practice-progress-track"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progress[course.id] ?? 0}
+                    aria-label={`${course.title} биелэлт`}
+                  >
+                    <div className="practice-progress-fill" style={{ width: `${progress[course.id] ?? 0}%` }} />
+                  </div>
+                </div>
                 <div className="practice-card-foot">
                   <span className="practice-units">
                     {course.totalUnits ? `${course.totalUnits} нэгж` : 'Бүлэг хичээл'}
@@ -85,7 +109,7 @@ export default function PracticeCourses({ user }) {
                     to={`/practice/${course.id}`}
                     data-testid="practice-continue"
                   >
-                    Зам руу очих →
+                    {(progress[course.id] ?? 0) > 0 ? 'Үргэлжлүүлэх →' : 'Эхлэх →'}
                   </Link>
                 </div>
               </article>

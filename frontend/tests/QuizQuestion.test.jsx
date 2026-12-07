@@ -192,7 +192,9 @@ describe("TASK-02: PracticeCourses on /api/courses/practice", () => {
     expect(screen.getByTestId("practice-loading")).toBeInTheDocument();
     expect(await screen.findByText("Веб систем ба технологи")).toBeInTheDocument();
     expect(screen.getAllByTestId("practice-course-card")).toHaveLength(2);
-    expect(fetch.mock.calls.every(([url]) => url === "/api/courses/practice")).toBe(true);
+    // Зөвхөн /api руу (хичээл + TASK-03-ийн биелэлт %), mock файл хэзээ ч дуудахгүй
+    expect(fetch.mock.calls.some(([url]) => url === "/api/courses/practice")).toBe(true);
+    expect(fetch.mock.calls.every(([url]) => url.startsWith("/api/"))).toBe(true);
   });
 
   it("shows an error state and retries when GET /api/courses/practice fails", async () => {
