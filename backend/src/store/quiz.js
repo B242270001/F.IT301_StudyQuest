@@ -1,4 +1,5 @@
 // TASK-02 (Lab 5): QuizQuestion, QuizAttempt — MongoDB/Mongoose store (in-memory cache байхгүй).
+import mongoose from "mongoose";
 import { Course } from "../models/explore.js";
 import { QuizAttempt } from "../models/QuizAttempt.js";
 import { QuizQuestion } from "../models/QuizQuestion.js";
@@ -7,11 +8,20 @@ import { SEED_QUESTIONS } from "./quizSeed.js";
 
 const seedToDoc = ({ id, ...rest }) => ({ _id: id, ...rest });
 
-// Server асахад: collection хоосон бол seed-ийг нэг удаа үүсгэнэ. Одоо байгаа өгөгдлийг устгахгүй.
+// Seed-ийн хувилбар: SEED_QUESTIONS-д шинэ асуулт нэмэх бүрд дугаарыг ахиулна.
+const SEED_MARKER = "task02-questions-v2";
+
+// Server асахад: SEED_QUESTIONS-оос DB-д байхгүй асуултуудыг энэ хувилбарт НЭГ УДАА нөхөж оруулна.
+// Ингэснээр шинээр нэмсэн seed асуулт аль хэдийн ажиллаж буй DB-д (жишээ нь Atlas) ч орно,
+// харин багшийн санаатай устгасан асуулт дараагийн restart-д буцаж үүсэхгүй. Одоо байгаа өгөгдлийг өөрчлөхгүй.
 export async function seedQuestions() {
-  if ((await QuizQuestion.estimatedDocumentCount()) > 0) return false;
-  await QuizQuestion.insertMany(SEED_QUESTIONS.map(seedToDoc));
-  return true;
+  const markers = mongoose.connection.collection("studyquest_seed_markers");
+  if (await markers.findOne({ _id: SEED_MARKER })) return false;
+  const existing = new Set((await QuizQuestion.find({}, { _id: 1 }).lean()).map((q) => q._id));
+  const missing = SEED_QUESTIONS.filter((q) => !existing.has(q.id));
+  if (missing.length) await QuizQuestion.insertMany(missing.map(seedToDoc));
+  await markers.updateOne({ _id: SEED_MARKER }, { $setOnInsert: { createdAt: new Date() } }, { upsert: true });
+  return missing.length > 0;
 }
 
 // Тестэд зориулсан: асуулт, оролдлогыг цэвэрлээд seed-ийг дахин үүсгэнэ.
