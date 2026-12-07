@@ -139,13 +139,16 @@
         "/admin/courses"
       ],
       "apiEndpoints": [
-        "POST /api/quiz/submit",
-        "POST /api/admin/courses",
-        "DELETE /api/admin/courses/:id"
+        "GET /api/teacher/overview",
+        "POST /api/teacher/courses",
+        "PUT /api/teacher/courses/:id",
+        "DELETE /api/teacher/courses/:id",
+        "POST /api/teacher/lectures"
       ],
       "tests": [
         "frontend/tests/TeacherRoom.test.jsx",
-        "frontend/tests/CourseForm.test.jsx"
+        "frontend/tests/CourseForm.test.jsx",
+        "backend/tests/teacher.test.js"
       ]
     },
     {
@@ -1245,9 +1248,209 @@
           "text": "Lab5 TASK03 integration unit"
         }
       ]
+    },
+    {
+      "id": "task04-course-crud",
+      "taskId": "TASK-04",
+      "tags": [
+        "crud",
+        "integration"
+      ],
+      "route": "/teacher",
+      "description": "Багш хичээл нэмнэ (POST /api/teacher/courses) → жагсаалтад харна → засна (PUT) → баталгаажуулж устгана (DELETE). Цэвэр seed DB-д шинэ хичээл C04 болно.",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "bagsh"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "teacher123"
+        },
+        {
+          "action": "click",
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-teacher-room"
+        },
+        {
+          "action": "click",
+          "testId": "teacher-add-course"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-teacher-course-form"
+        },
+        {
+          "action": "fill",
+          "testId": "course-title-input",
+          "value": "Мобайл хөгжүүлэлт"
+        },
+        {
+          "action": "click",
+          "testId": "course-category-PROGRAMMING"
+        },
+        {
+          "action": "fill",
+          "testId": "course-description-input",
+          "value": "React Native ашиглан гар утасны апп бүтээх үндэс"
+        },
+        {
+          "action": "click",
+          "testId": "course-save"
+        },
+        {
+          "action": "expectRequest",
+          "method": "POST",
+          "path": "/api/teacher/courses"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-teacher-room"
+        },
+        {
+          "action": "expectText",
+          "text": "Мобайл хөгжүүлэлт"
+        },
+        {
+          "action": "click",
+          "testId": "course-edit-btn-C04"
+        },
+        {
+          "action": "fill",
+          "testId": "course-edit-title-input",
+          "value": "Мобайл апп хөгжүүлэлт"
+        },
+        {
+          "action": "click",
+          "testId": "course-save"
+        },
+        {
+          "action": "expectText",
+          "text": "Мобайл апп хөгжүүлэлт"
+        },
+        {
+          "action": "click",
+          "testId": "course-delete-btn-C04"
+        },
+        {
+          "action": "click",
+          "testId": "confirm-delete"
+        },
+        {
+          "action": "expectNotText",
+          "text": "Мобайл апп хөгжүүлэлт"
+        }
+      ]
+    },
+    {
+      "id": "task04-course-validation",
+      "taskId": "TASK-04",
+      "tags": [
+        "validation"
+      ],
+      "route": "/teacher/courses/new",
+      "description": "Хоосон форм хадгалахад нэр, ангилал, тайлбарын алдаа харагдаж хичээл үүсэхгүй.",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "bagsh"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "teacher123"
+        },
+        {
+          "action": "click",
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-teacher-room"
+        },
+        {
+          "action": "goto",
+          "url": "/teacher/courses/new"
+        },
+        {
+          "action": "click",
+          "testId": "course-save"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "course-title-error"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "course-category-error"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "course-description-error"
+        }
+      ]
+    },
+    {
+      "id": "task04-teacher-role",
+      "taskId": "TASK-04",
+      "tags": [
+        "role"
+      ],
+      "route": "/teacher",
+      "description": "STUDENT багшийн өрөөнд орвол хандах эрхгүй төлөв харагдана.",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "temuulen"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "student123"
+        },
+        {
+          "action": "click",
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-dashboard"
+        },
+        {
+          "action": "goto",
+          "url": "/teacher"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "state-forbidden"
+        }
+      ]
     }
   ],
   "endpoints": [
+    { "lab": 6, "taskId": "TASK-04", "id": "teacher-overview-anonymous", "method": "GET", "path": "/api/teacher/overview", "expectedStatus": 401 },
+    { "lab": 6, "taskId": "TASK-04", "id": "teacher-course-create-anonymous", "method": "POST", "path": "/api/teacher/courses", "body": { "title": "Хакер курс", "description": "Нэвтрээгүй хэрэглэгчийн оролдлого", "category": "WEB" }, "expectedStatus": 401 },
+    { "lab": 6, "taskId": "TASK-04", "id": "teacher-course-delete-anonymous", "method": "DELETE", "path": "/api/teacher/courses/C01", "expectedStatus": 401 },
+    { "lab": 6, "taskId": "TASK-04", "id": "teacher-lecture-create-anonymous", "method": "POST", "path": "/api/teacher/lectures", "body": { "courseId": "C01", "topicTitle": "x", "title": "Лекц", "content": "x" }, "expectedStatus": 401 },
     {
       "lab": 6,
       "taskId": "TASK-06",
