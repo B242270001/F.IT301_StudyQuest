@@ -78,6 +78,12 @@ npm run dev
 
 ---
 
+### 🌐 Интернэтэд байршуулах (MongoDB Atlas + Render, үнэгүй)
+
+`render.yaml` бэлэн. Алхам алхмаар заавар: **[DEPLOY.md](DEPLOY.md)**.
+
+---
+
 ### 🐳 Docker-оор ажиллуулах (Lab 6)
 
 Node, MongoDB суулгалгүйгээр бүх системийг (frontend build + backend + MongoDB) нэг командаар асаана:
