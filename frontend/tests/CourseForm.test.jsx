@@ -18,9 +18,28 @@ function renderPage() {
   );
 }
 
+// Lab 6: POST /api/teacher/courses, POST /api/teacher/lectures-ийг дуурайна
+function serveApi({ courseStatus = 201, courseBody } = {}) {
+  const fetch = vi.fn(async (url, options = {}) => {
+    const body = options.body ? JSON.parse(options.body) : {};
+    if (url === "/api/teacher/courses") {
+      return courseStatus === 201
+        ? { ok: true, status: 201, json: async () => ({ course: { id: "C04", ...body } }) }
+        : { ok: false, status: courseStatus, json: async () => courseBody };
+    }
+    if (url === "/api/teacher/lectures") {
+      return { ok: true, status: 201, json: async () => ({ lecture: { id: "L07", title: body.title } }) };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  });
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
 afterEach(() => {
   cleanup();
   mockNavigate.mockReset();
+  vi.unstubAllGlobals();
 });
 
 describe("TeacherCourseForm", () => {
@@ -66,9 +85,7 @@ describe("TeacherCourseForm", () => {
     fireEvent.change(screen.getByTestId("course-title-input"), {
       target: { value: "Веб систем" },
     });
-    fireEvent.change(screen.getByTestId("course-category-select"), {
-      target: { value: "Web" },
-    });
+    fireEvent.click(screen.getByTestId("course-category-WEB"));
     fireEvent.change(screen.getByTestId("course-description-input"), {
       target: { value: "Богино" },
     });
@@ -80,15 +97,14 @@ describe("TeacherCourseForm", () => {
     );
   });
 
-  it("saves valid form and navigates to /teacher", async () => {
+  it("saves valid form via POST /api/teacher/courses and navigates to /teacher", async () => {
+    const fetch = serveApi();
     renderPage();
 
     fireEvent.change(screen.getByTestId("course-title-input"), {
       target: { value: "Веб систем ба технологи" },
     });
-    fireEvent.change(screen.getByTestId("course-category-select"), {
-      target: { value: "Web" },
-    });
+    fireEvent.click(screen.getByTestId("course-category-WEB"));
     fireEvent.change(screen.getByTestId("course-description-input"), {
       target: { value: "Вебийн архитектур, HTTP, HTML/CSS, JavaScript судлах." },
     });
@@ -98,6 +114,24 @@ describe("TeacherCourseForm", () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/teacher");
     });
+    const [, options] = fetch.mock.calls.find(([url]) => url === "/api/teacher/courses");
+    expect(JSON.parse(options.body)).toMatchObject({ title: "Веб систем ба технологи", category: "WEB" });
+    expect(fetch.mock.calls.some(([url]) => url === "/api/teacher/lectures")).toBe(false);
+  });
+
+  it("shows the server's 422 error under the title and stays on the page", async () => {
+    serveApi({ courseStatus: 422, courseBody: { message: "Ийм нэртэй хичээл аль хэдийн байна", field: "title" } });
+    renderPage();
+    fireEvent.change(screen.getByTestId("course-title-input"), { target: { value: "Веб систем ба технологи" } });
+    fireEvent.click(screen.getByTestId("course-category-WEB"));
+    fireEvent.change(screen.getByTestId("course-description-input"), {
+      target: { value: "Вебийн архитектур, HTTP, HTML/CSS судлах." },
+    });
+    fireEvent.click(screen.getByTestId("course-save"));
+
+    expect(await screen.findByTestId("course-form-error")).toBeTruthy();
+    expect(screen.getByTestId("course-title-error").textContent).toContain("аль хэдийн");
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("shows material file type validation error", () => {

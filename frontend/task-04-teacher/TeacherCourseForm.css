@@ -586,3 +586,51 @@
     padding: 12px 16px;
   }
 }
+
+/* Lab 6: серверийн алдаа */
+.tcf-submit-error {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Lab 6: ангилал сонгох товчнууд (select-ийн оронд) */
+.tcf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+.tcf-chips.is-error {
+  border-color: #ef4444;
+}
+
+.tcf-chip {
+  padding: 9px 14px;
+  border: 1px solid #eae6f3;
+  border-radius: 999px;
+  background: #fff;
+  color: #252538;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.tcf-chip:hover {
+  border-color: #7c5cfc;
+}
+
+.tcf-chip.is-selected {
+  border-color: #7c5cfc;
+  background: #f3efff;
+  color: #5b3fd6;
+}

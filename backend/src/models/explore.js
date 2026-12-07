@@ -10,6 +10,7 @@ const courseSchema = new mongoose.Schema({
   createdBy: String,
   totalUnits: Number,
   totalTopics: Number,
+  materials: { type: Array, default: [] }, // TASK-04: хичээлийн материал (нэр, төрөл, хэмжээ)
   createdAt: String,
 });
 

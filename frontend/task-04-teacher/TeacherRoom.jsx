@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { courseApi } from "../services/api";
+import ConfirmDialog from "../components/ConfirmDialog";
 import "./TeacherRoom.css";
 
 // Assets
@@ -48,6 +49,9 @@ export default function TeacherRoom({ user, onLogout }) {
   const [editCategory, setEditCategory] = useState("");
   const [editErrors, setEditErrors] = useState({});
 
+  // Устгахын өмнөх баталгаажуулалт (window.confirm-ийн оронд — E2E/grader дарж чадна)
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
   // Toast state
   const [toast, setToast] = useState(null);
 
@@ -56,51 +60,47 @@ export default function TeacherRoom({ user, onLogout }) {
     setTimeout(() => setToast(null), 4000);
   }
 
-  // Mock өгөгдлийг ачаалах
+  // Lab 6: Багшийн өрөөний өгөгдөл MongoDB-ээс (GET /api/teacher/overview)
+  const [overview, setOverview] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const isTeacher = !user || user.role === "TEACHER";
+
   // ЗАСВАР: useEffect нь role шалгах эрт буцаалтаас ӨМНӨ байх ёстой
   useEffect(() => {
-    async function load() {
-      try {
-        setLoading(true);
-
-        // localStorage-с хичээлүүд авах, байхгүй бол mock-оос seed
-        let courseList = [];
-        const stored = localStorage.getItem("studyquest.courses");
-        if (stored) {
-          try {
-            courseList = JSON.parse(stored);
-          } catch {
-            courseList = [];
-          }
-        }
-        if (courseList.length === 0) {
-          courseList = await courseApi.getCourses();
-          localStorage.setItem(
-            "studyquest.courses",
-            JSON.stringify(courseList)
-          );
-        }
-        setCourses(courseList);
-
-        // Оюутнуудын жагсаалт (users.json-аас STUDENT-уудыг татна)
-        const usersRes = await fetch("/mock/users.json");
-        const usersData = await usersRes.json();
-        const studentList = (usersData.users || []).filter(
-          (u) => u.role === "STUDENT"
-        );
-        setStudents(studentList);
-
+    if (!isTeacher) return undefined; // Оюутанд API дуудахгүй (сервер 403 буцаана)
+    let cancelled = false;
+    courseApi
+      .getOverview()
+      .then((data) => {
+        if (cancelled) return;
+        setOverview(data);
+        setCourses(data.courses || []);
+        setStudents(data.students || []);
+        setError(false);
         setLoading(false);
-      } catch (err) {
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err?.status === 401) {
+          onLogout?.();
+          return;
+        }
         setError(true);
         setLoading(false);
-      }
-    }
-    load();
-  }, []);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isTeacher, reloadKey, onLogout]);
+
+  const reload = () => {
+    setLoading(true);
+    setError(false);
+    setReloadKey((k) => k + 1);
+  };
 
   /* ── Auth шалгах (hooks-ийн дараа) ── */
-  if (user && user.role !== "TEACHER") {
+  if (!isTeacher) {
     return (
       <div data-testid="page-teacher-room" className="tr-page">
         <div className="tr-state" data-testid="state-forbidden">
@@ -118,14 +118,19 @@ export default function TeacherRoom({ user, onLogout }) {
     );
   }
 
-  /* ── Хичээл устгах ── */
+  /* ── Хичээл устгах (DELETE /api/teacher/courses/:id) ── */
   const handleDelete = async (id) => {
-    if (!window.confirm("Энэ хичээлийг устгах уу?")) return;
-    await courseApi.deleteCourse(id);
-    const updated = courses.filter((c) => c.id !== id);
-    setCourses(updated);
-    localStorage.setItem("studyquest.courses", JSON.stringify(updated));
-    showToast("Хичээл устгагдлаа");
+    setDeleteTarget(null);
+    try {
+      await courseApi.deleteCourse(id);
+      setCourses((prev) => prev.filter((c) => c.id !== id));
+      setOverview((prev) =>
+        prev ? { ...prev, xpByCourse: prev.xpByCourse.filter((x) => x.courseId !== id) } : prev
+      );
+      showToast("Хичээл устгагдлаа");
+    } catch (err) {
+      showToast(`Устгаж чадсангүй: ${err?.message || "алдаа гарлаа"}`);
+    }
   };
 
   /* ── Хичээл засах ── */
@@ -137,7 +142,7 @@ export default function TeacherRoom({ user, onLogout }) {
     setEditErrors({});
   };
 
-  const handleEditSave = () => {
+  const handleEditSave = async () => {
     const errs = {};
     if (!editTitle.trim()) errs.title = "Хичээлийн нэр оруулна уу";
     else if (editTitle.trim().length < 3)
@@ -150,20 +155,21 @@ export default function TeacherRoom({ user, onLogout }) {
     setEditErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
-    const updated = courses.map((c) =>
-      c.id === editCourse.id
-        ? {
-            ...c,
-            title: editTitle.trim(),
-            description: editDescription.trim(),
-            category: editCategory,
-          }
-        : c
-    );
-    setCourses(updated);
-    localStorage.setItem("studyquest.courses", JSON.stringify(updated));
-    showToast(`"${editTitle.trim()}" хичээл шинэчлэгдлээ`);
-    setEditCourse(null);
+    try {
+      // PUT /api/teacher/courses/:id
+      const { course } = await courseApi.updateCourse(editCourse.id, {
+        title: editTitle.trim(),
+        description: editDescription.trim(),
+        category: editCategory,
+        icon: editCourse.icon || "code",
+      });
+      setCourses((prev) => prev.map((c) => (c.id === course.id ? { ...c, ...course } : c)));
+      showToast(`"${course.title}" хичээл шинэчлэгдлээ`);
+      setEditCourse(null);
+    } catch (err) {
+      // Серверийн 422 алдааг тухайн талбарын дор харуулна
+      setEditErrors({ [err?.field || "title"]: err?.message || "Хадгалж чадсангүй" });
+    }
   };
 
   // Оюутан хайх
@@ -171,20 +177,19 @@ export default function TeacherRoom({ user, onLogout }) {
     s.displayName.toLowerCase().includes(studentSearch.toLowerCase())
   );
 
-  // Статистик тоо
+  // Статистик тоо (сервер тооцоолсон; хичээлийн тоо засвар/устгалын дараа шууд шинэчлэгдэнэ)
   const stats = {
     courseCount: courses.length,
-    studentCount: students.length,
-    avgScore: 78,
-    attemptCount: 12,
+    studentCount: overview?.stats?.studentCount ?? students.length,
+    avgScore: overview?.stats?.avgScore ?? 0,
+    attemptCount: overview?.stats?.attemptCount ?? 0,
   };
 
-  // Bar chart-ийн XP өгөгдөл
-  // ЗАСВАР: Math.random() биш тогтмол утга
+  // Bar chart-ийн XP өгөгдөл — QuizAttempt-ийн xpEarned-ийн нийлбэр хичээл тус бүрээр
   const xpByCourse = courses.map((c) => ({
     courseId: c.id,
     title: c.title,
-    xp: c.xp ?? 500 + (c.totalUnits || 1) * 250,
+    xp: overview?.xpByCourse?.find((x) => x.courseId === c.id)?.xp ?? 0,
   }));
   const maxXp = Math.max(...xpByCourse.map((x) => x.xp), 1);
 
@@ -225,10 +230,7 @@ export default function TeacherRoom({ user, onLogout }) {
             <p>Өгөгдөл ачаалахад алдаа гарлаа. Дахин оролдоно уу.</p>
             <button
               className="tr-btn-primary"
-              onClick={() => {
-                setError(false);
-                window.location.reload();
-              }}
+              onClick={reload}
             >
               Дахин оролдох
             </button>
@@ -403,7 +405,7 @@ export default function TeacherRoom({ user, onLogout }) {
                     <td>
                       <div className="tr-actions-cell">
                         <button
-                          data-testid="course-edit-btn"
+                          data-testid={`course-edit-btn-${course.id}`}
                           className="tr-btn-secondary"
                           onClick={() => handleEditClick(course)}
                         >
@@ -411,9 +413,9 @@ export default function TeacherRoom({ user, onLogout }) {
                           Засах
                         </button>
                         <button
-                          data-testid="course-delete-btn"
+                          data-testid={`course-delete-btn-${course.id}`}
                           className="tr-btn-danger"
-                          onClick={() => handleDelete(course.id)}
+                          onClick={() => setDeleteTarget(course)}
                         >
                           <img src={iconTrash} alt="" width="14" height="14" />
                           Устгах
@@ -509,6 +511,7 @@ export default function TeacherRoom({ user, onLogout }) {
               <label htmlFor="edit-title">Хичээлийн нэр</label>
               <input
                 id="edit-title"
+                data-testid="course-edit-title-input"
                 type="text"
                 value={editTitle}
                 onChange={(e) => {
@@ -519,7 +522,7 @@ export default function TeacherRoom({ user, onLogout }) {
                 placeholder="Хичээлийн нэр"
               />
               {editErrors.title && (
-                <span className="tr-form-error">{editErrors.title}</span>
+                <span className="tr-form-error" data-testid="course-edit-title-error">{editErrors.title}</span>
               )}
             </div>
 
@@ -527,6 +530,7 @@ export default function TeacherRoom({ user, onLogout }) {
               <label htmlFor="edit-category">Ангилал</label>
               <select
                 id="edit-category"
+                data-testid="course-edit-category-select"
                 value={editCategory}
                 onChange={(e) => {
                   setEditCategory(e.target.value);
@@ -550,6 +554,7 @@ export default function TeacherRoom({ user, onLogout }) {
               <label htmlFor="edit-description">Тайлбар</label>
               <textarea
                 id="edit-description"
+                data-testid="course-edit-description-input"
                 value={editDescription}
                 onChange={(e) => {
                   setEditDescription(e.target.value);
@@ -583,6 +588,17 @@ export default function TeacherRoom({ user, onLogout }) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── Устгах баталгаажуулалт ── */}
+      {deleteTarget && (
+        <ConfirmDialog
+          title="Хичээл устгах уу?"
+          name={deleteTarget.title}
+          message="Хичээлийн сэдэв, лекц, нэгжүүд хамт устна. Энэ үйлдлийг буцаах боломжгүй."
+          onConfirm={() => handleDelete(deleteTarget.id)}
+          onCancel={() => setDeleteTarget(null)}
+        />
       )}
 
       {/* ── Toast ── */}
