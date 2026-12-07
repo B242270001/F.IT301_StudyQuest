@@ -32,7 +32,37 @@ export function validateCourse(body = {}) {
 }
 
 const MATERIAL_TYPES = ["pdf", "pptx", "docx", "png", "jpg", "jpeg"];
-const MAX_MATERIAL_BYTES = 10 * 1024 * 1024;
+export const MAX_MATERIAL_BYTES = 10 * 1024 * 1024;
+
+// Lab 6: өргөтгөл бүрийн зөвшөөрөгдөх MIME төрөл — нэрийг солиод .exe илгээхээс сэргийлнэ
+const MATERIAL_MIME = {
+  pdf: ["application/pdf"],
+  pptx: ["application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+  docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+  png: ["image/png"],
+  jpg: ["image/jpeg"],
+};
+const MATERIAL_URL = /^\/api\/uploads\/material\/[a-f0-9]{24}$/;
+
+// POST /api/uploads/material — файлын нэр, MIME, агуулга
+export function validateUpload({ fileName, mimeType, data }) {
+  let name;
+  try {
+    name = decodeURIComponent(str(fileName));
+  } catch {
+    name = "";
+  }
+  name = name.split(/[\\/]/).pop().trim();
+  if (!name || name.length > 120) return fail("Файлын нэр (X-File-Name) буруу байна", "file");
+  const rawExt = name.split(".").pop()?.toLowerCase();
+  const type = rawExt === "jpeg" ? "jpg" : rawExt;
+  const mime = str(mimeType).split(";")[0].toLowerCase();
+  if (!MATERIAL_MIME[type] || !MATERIAL_MIME[type].includes(mime)) {
+    return fail("Материал зөвхөн pdf, pptx, docx, png, jpg байна", "file");
+  }
+  if (!Buffer.isBuffer(data) || data.length === 0) return fail("Файл хоосон байна", "file");
+  return { value: { name, type, mimeType: mime, sizeBytes: data.length, data } };
+}
 
 // Материалын мета өгөгдөл (файлыг өөрийг нь биш — нэр, төрөл, хэмжээ)
 export function validateMaterials(list) {
@@ -47,7 +77,16 @@ export function validateMaterials(list) {
     if (!Number.isFinite(sizeBytes) || sizeBytes < 0 || sizeBytes > MAX_MATERIAL_BYTES) {
       return fail("Материал 10 MB-аас хэтрэхгүй", "materials");
     }
-    materials.push({ name, type: ext === "jpeg" ? "jpg" : ext, sizeBytes });
+    const material = { name, type: ext === "jpeg" ? "jpg" : ext, sizeBytes };
+    // Upload хийсэн файлын холбоос (POST /api/uploads/material-ийн хариу)
+    if (m?.url !== undefined) {
+      if (typeof m.url !== "string" || !MATERIAL_URL.test(m.url)) {
+        return fail("Материалын холбоос буруу байна", "materials");
+      }
+      material.id = m.url.split("/").pop();
+      material.url = m.url;
+    }
+    materials.push(material);
   }
   return { value: materials };
 }

@@ -188,8 +188,19 @@ export default function TeacherCourseForm({ user }) {
     setSaving(true);
     setSubmitError("");
 
-    const materialMeta = materials.map((f) => ({ name: f.name, sizeBytes: f.size }));
     const hasLecture = lectureTitle.trim() && lectureContent.trim();
+
+    // Lab 6: файлуудыг эхлээд серверт upload хийнэ (төрөл/хэмжээг сервер дахин шалгана)
+    let materialMeta;
+    try {
+      const uploaded = await Promise.all(materials.map((f) => courseApi.uploadMaterial(f)));
+      materialMeta = uploaded.map(({ material }) => material);
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, material: err?.message || "Файл upload хийж чадсангүй" }));
+      setSubmitError(err?.message || "Файл upload хийж чадсангүй");
+      setSaving(false);
+      return;
+    }
 
     let createdCourse = null;
     try {
@@ -278,7 +289,8 @@ export default function TeacherCourseForm({ user }) {
 
     setMaterials((prev) => [...prev, file]);
     setErrors((prev) => {
-      const { material, ...rest } = prev;
+      const rest = { ...prev };
+      delete rest.material;
       return rest;
     });
   };
