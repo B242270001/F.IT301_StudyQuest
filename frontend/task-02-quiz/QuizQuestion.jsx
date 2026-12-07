@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { quizApi } from '../services/api';
 
@@ -7,14 +7,14 @@ const page = { minHeight: '100vh', background: '#f8fafc' };
 const card = { maxWidth: '680px', margin: '40px auto', background: '#fff', padding: '32px', borderRadius: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' };
 const primaryBtn = { padding: '10px 24px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, cursor: 'pointer' };
 
-// TASK-02 (Lab 5): асуултыг GET /api/quiz/:unitId-ээс, хариултыг POST /api/quiz/check-ээр шалгаж,
-// дуусгахад POST /api/quiz/submit-аар оролдлогыг MongoDB-д хадгална.
+// TASK-02 (Lab 5–6): асуултыг GET /api/quiz/:unitId-ээс, хариултыг POST /api/quiz/check-ээр шалгаж,
+// дуусгахад POST /api/quiz/submit-аар оролдлогыг MongoDB-д хадгална (JWT шаардана).
 export default function QuizQuestion({ user }) {
   const { unitId = 'UN04' } = useParams();
   const navigate = useNavigate();
 
   const [questions, setQuestions] = useState([]);
-  const [status, setStatus] = useState('loading'); // loading | ready | not-found | error
+  const [status, setStatus] = useState('loading'); // loading | ready | not-found | unauthorized | error
   const [loadError, setLoadError] = useState('');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selected, setSelected] = useState(null);
@@ -22,6 +22,7 @@ export default function QuizQuestion({ user }) {
   const [answers, setAnswers] = useState([]);
   const [busy, setBusy] = useState(false); // check эсвэл submit явж байна
   const [actionError, setActionError] = useState('');
+  const [actionAuthError, setActionAuthError] = useState(false);
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -29,12 +30,17 @@ export default function QuizQuestion({ user }) {
     setSelected(null);
     setFeedback(null);
     setAnswers([]);
+    setActionError('');
+    setActionAuthError(false);
     try {
       setQuestions(await quizApi.getQuestions(unitId));
       setStatus('ready');
     } catch (err) {
       if (err.status === 404) {
         setStatus('not-found');
+      } else if (err.status === 401) {
+        setLoadError('Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.');
+        setStatus('unauthorized');
       } else {
         setLoadError(err.message);
         setStatus('error');
@@ -74,6 +80,18 @@ export default function QuizQuestion({ user }) {
     );
   }
 
+  if (status === 'unauthorized') {
+    return shell(
+      <div role="alert" data-testid="quiz-error" style={{ ...card, maxWidth: 600, textAlign: 'center' }}>
+        <h2>Нэвтрэх шаардлагатай</h2>
+        <p style={{ color: '#b91c1c' }}>{loadError}</p>
+        <Link to="/login" data-testid="quiz-login-link" style={{ ...primaryBtn, display: 'inline-block', marginTop: 16, textDecoration: 'none' }}>
+          Дахин нэвтрэх
+        </Link>
+      </div>,
+    );
+  }
+
   if (status === 'error') {
     return shell(
       <div role="alert" data-testid="quiz-error" style={{ ...card, maxWidth: 600, textAlign: 'center' }}>
@@ -94,10 +112,12 @@ export default function QuizQuestion({ user }) {
     if (selected === null) return;
     setBusy(true);
     setActionError('');
+    setActionAuthError(false);
     try {
       setFeedback(await quizApi.check(currentQ.id, currentQ.options[selected]));
     } catch (err) {
-      setActionError(err.message);
+      setActionAuthError(err.status === 401);
+      setActionError(err.status === 401 ? 'Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.' : err.message);
     } finally {
       setBusy(false);
     }
@@ -114,11 +134,17 @@ export default function QuizQuestion({ user }) {
     }
     setBusy(true);
     setActionError('');
+    setActionAuthError(false);
     try {
       await quizApi.submit(unitId, nextAnswers);
       navigate('/quiz/result');
     } catch (err) {
-      setActionError(err.message || 'Оролдлогыг хадгалж чадсангүй');
+      setActionAuthError(err.status === 401);
+      setActionError(
+        err.status === 401
+          ? 'Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.'
+          : err.message || 'Оролдлогыг хадгалж чадсангүй',
+      );
       setBusy(false);
     }
   };
@@ -198,7 +224,12 @@ export default function QuizQuestion({ user }) {
 
       {actionError && (
         <div role="alert" data-testid="quiz-action-error" style={{ marginTop: 16, padding: 12, borderRadius: 8, background: '#fee2e2', color: '#b91c1c' }}>
-          {actionError}
+          {actionError}{' '}
+          {actionAuthError && (
+            <Link to="/login" data-testid="quiz-login-link" style={{ fontWeight: 600, color: '#1d4ed8' }}>
+              Дахин нэвтрэх
+            </Link>
+          )}
         </div>
       )}
 

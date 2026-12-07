@@ -10,10 +10,12 @@ export default function PracticeCourses({ user }) {
   const [progress, setProgress] = useState({});
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [error, setError] = useState('');
+  const [authError, setAuthError] = useState(false);
 
   const load = useCallback(async () => {
     setStatus('loading');
     setError('');
+    setAuthError(false);
     try {
       // Хичээлийн жагсаалт заавал; ахиц ачаалагдахгүй бол 0%-иар харуулна (хуудас эвдрэхгүй)
       const [data, overview] = await Promise.all([
@@ -24,7 +26,12 @@ export default function PracticeCourses({ user }) {
       setProgress(Object.fromEntries((Array.isArray(overview) ? overview : []).map((o) => [o.id, o.progress])));
       setStatus('ready');
     } catch (err) {
-      setError(err.message || 'Хичээлийн жагсаалтыг ачаалж чадсангүй');
+      setAuthError(err.status === 401);
+      setError(
+        err.status === 401
+          ? 'Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.'
+          : err.message || 'Хичээлийн жагсаалтыг ачаалж чадсангүй',
+      );
       setStatus('error');
     }
   }, []);
@@ -53,14 +60,20 @@ export default function PracticeCourses({ user }) {
         ) : status === 'error' ? (
           <div className="practice-state" role="alert" data-testid="practice-error">
             <p>{error}</p>
-            <button
-              type="button"
-              className="practice-btn"
-              data-testid="practice-retry-btn"
-              onClick={load}
-            >
-              Дахин оролдох
-            </button>
+            {authError ? (
+              <Link className="practice-btn" to="/login" data-testid="practice-login-link">
+                Дахин нэвтрэх
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="practice-btn"
+                data-testid="practice-retry-btn"
+                onClick={load}
+              >
+                Дахин оролдох
+              </button>
+            )}
           </div>
         ) : courses.length === 0 ? (
           <div className="practice-state" data-testid="practice-empty">

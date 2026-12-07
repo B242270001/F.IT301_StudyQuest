@@ -84,11 +84,21 @@
       "apiEndpoints": [
         "GET /api/courses/practice",
         "GET /api/quiz/:unitId",
+        "POST /api/quiz/check",
+        "POST /api/quiz/submit",
+        "GET /api/quiz/attempts/latest",
+        "GET /api/admin/questions",
         "POST /api/admin/questions",
-        "PUT /api/admin/questions/:id"
+        "PUT /api/admin/questions/:id",
+        "DELETE /api/admin/questions/:id"
       ],
       "tests": [
-        "backend/tests/questions_crud.test.js"
+        "backend/tests/questions_crud.test.js",
+        "backend/tests/quizSeed.test.js",
+        "backend/tests/quizAuthz.test.js",
+        "frontend/tests/PracticeCourses.test.jsx",
+        "frontend/tests/QuizQuestion.test.jsx",
+        "e2e/quiz.spec.js"
       ]
     },
     {
@@ -283,6 +293,24 @@
         "path": "/api/path/overview",
         "authorizedStatus": 200,
         "anonymousStatus": 401
+      },
+      {
+        "taskId": "TASK-02",
+        "method": "GET",
+        "path": "/api/quiz/UN04",
+        "authorizedStatus": 200,
+        "anonymousStatus": 401
+      },
+      {
+        "taskId": "TASK-02",
+        "method": "POST",
+        "path": "/api/quiz/check",
+        "body": {
+          "questionId": "Q01",
+          "answer": "Block элемент"
+        },
+        "authorizedStatus": 200,
+        "anonymousStatus": 401
       }
     ],
     "roleProtected": [
@@ -381,6 +409,82 @@
             "password": "teacher123"
           },
           "expectedStatus": 201
+        }
+      },
+      {
+        "taskId": "TASK-02",
+        "method": "GET",
+        "path": "/api/admin/questions",
+        "requiredRole": "TEACHER",
+        "anonymousStatus": 401,
+        "forbidden": {
+          "login": {
+            "username": "temuulen",
+            "password": "student123"
+          },
+          "expectedStatus": 403
+        },
+        "allowed": {
+          "login": {
+            "username": "bagsh",
+            "password": "teacher123"
+          },
+          "expectedStatus": 200
+        }
+      },
+      {
+        "taskId": "TASK-02",
+        "method": "POST",
+        "path": "/api/admin/questions",
+        "body": {
+          "unitId": "UN07",
+          "questionText": "Lab6 шалгах асуулт",
+          "options": [
+            "Тийм",
+            "Үгүй"
+          ],
+          "correctAnswer": "Тийм",
+          "xpReward": 10
+        },
+        "requiredRole": "TEACHER",
+        "anonymousStatus": 401,
+        "forbidden": {
+          "login": {
+            "username": "temuulen",
+            "password": "student123"
+          },
+          "expectedStatus": 403
+        },
+        "allowed": {
+          "login": {
+            "username": "bagsh",
+            "password": "teacher123"
+          },
+          "expectedStatus": 201
+        }
+      },
+      {
+        "taskId": "TASK-02",
+        "method": "PUT",
+        "path": "/api/admin/questions/Q01",
+        "body": {
+          "xpReward": 15
+        },
+        "requiredRole": "TEACHER",
+        "anonymousStatus": 401,
+        "forbidden": {
+          "login": {
+            "username": "temuulen",
+            "password": "student123"
+          },
+          "expectedStatus": 403
+        },
+        "allowed": {
+          "login": {
+            "username": "bagsh",
+            "password": "teacher123"
+          },
+          "expectedStatus": 200
         }
       }
     ],
@@ -1444,13 +1548,211 @@
           "testId": "state-forbidden"
         }
       ]
+    },
+    {
+      "id": "task02-quiz-integration",
+      "taskId": "TASK-02",
+      "tags": [
+        "integration",
+        "auth"
+      ],
+      "route": "/quiz/UN04",
+      "description": "Lab 6: Оюутан JWT-ээр /quiz/UN04 руу орж GET /api/quiz/UN04-аас асуулт авч, POST /api/quiz/check-ээр шалгана.",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "temuulen"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "student123"
+        },
+        {
+          "action": "click",
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-dashboard"
+        },
+        {
+          "action": "goto",
+          "url": "/quiz/UN04"
+        },
+        {
+          "action": "expectRequest",
+          "method": "GET",
+          "path": "/api/quiz/UN04"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "quiz-question-text"
+        },
+        {
+          "action": "click",
+          "testId": "quiz-option-1"
+        },
+        {
+          "action": "click",
+          "testId": "quiz-check-btn"
+        },
+        {
+          "action": "expectRequest",
+          "method": "POST",
+          "path": "/api/quiz/check"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "quiz-feedback"
+        }
+      ]
+    },
+    {
+      "id": "task02-admin-questions-role",
+      "taskId": "TASK-02",
+      "tags": [
+        "role",
+        "auth"
+      ],
+      "route": "/admin/questions",
+      "description": "Lab 6: Оюутан /admin/questions руу хандахад state-forbidden харагдана.",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "temuulen"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "student123"
+        },
+        {
+          "action": "click",
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-dashboard"
+        },
+        {
+          "action": "goto",
+          "url": "/admin/questions"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "state-forbidden"
+        }
+      ]
+    },
+    {
+      "id": "task02-admin-questions-validation",
+      "taskId": "TASK-02",
+      "tags": [
+        "validation"
+      ],
+      "route": "/admin/questions",
+      "description": "Lab 6: Багш хоосон асуулт илгээхэд талбарын validation алдаа харагдаж POST хүсэлт явахгүй.",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "/login"
+        },
+        {
+          "action": "fill",
+          "testId": "login-name-input",
+          "value": "bagsh"
+        },
+        {
+          "action": "fill",
+          "testId": "login-password-input",
+          "value": "teacher123"
+        },
+        {
+          "action": "click",
+          "testId": "login-submit-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "page-teacher-room"
+        },
+        {
+          "action": "goto",
+          "url": "/admin/questions"
+        },
+        {
+          "action": "click",
+          "testId": "question-save-btn"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "question-error-questionText"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "question-error-options"
+        },
+        {
+          "action": "expectVisible",
+          "testId": "question-error-correctAnswer"
+        }
+      ]
     }
   ],
   "endpoints": [
-    { "lab": 6, "taskId": "TASK-04", "id": "teacher-overview-anonymous", "method": "GET", "path": "/api/teacher/overview", "expectedStatus": 401 },
-    { "lab": 6, "taskId": "TASK-04", "id": "teacher-course-create-anonymous", "method": "POST", "path": "/api/teacher/courses", "body": { "title": "Хакер курс", "description": "Нэвтрээгүй хэрэглэгчийн оролдлого", "category": "WEB" }, "expectedStatus": 401 },
-    { "lab": 6, "taskId": "TASK-04", "id": "teacher-course-delete-anonymous", "method": "DELETE", "path": "/api/teacher/courses/C01", "expectedStatus": 401 },
-    { "lab": 6, "taskId": "TASK-04", "id": "teacher-lecture-create-anonymous", "method": "POST", "path": "/api/teacher/lectures", "body": { "courseId": "C01", "topicTitle": "x", "title": "Лекц", "content": "x" }, "expectedStatus": 401 },
+    {
+      "lab": 6,
+      "taskId": "TASK-04",
+      "id": "teacher-overview-anonymous",
+      "method": "GET",
+      "path": "/api/teacher/overview",
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
+      "taskId": "TASK-04",
+      "id": "teacher-course-create-anonymous",
+      "method": "POST",
+      "path": "/api/teacher/courses",
+      "body": {
+        "title": "Хакер курс",
+        "description": "Нэвтрээгүй хэрэглэгчийн оролдлого",
+        "category": "WEB"
+      },
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
+      "taskId": "TASK-04",
+      "id": "teacher-course-delete-anonymous",
+      "method": "DELETE",
+      "path": "/api/teacher/courses/C01",
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
+      "taskId": "TASK-04",
+      "id": "teacher-lecture-create-anonymous",
+      "method": "POST",
+      "path": "/api/teacher/lectures",
+      "body": {
+        "courseId": "C01",
+        "topicTitle": "x",
+        "title": "Лекц",
+        "content": "x"
+      },
+      "expectedStatus": 401
+    },
     {
       "lab": 6,
       "taskId": "TASK-06",
