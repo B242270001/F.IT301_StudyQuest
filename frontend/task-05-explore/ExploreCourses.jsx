@@ -71,7 +71,7 @@ export default function ExploreCourses({ user }) {
         setResult({ key, list, error: false });
         setSelectedId((cur) => (list.some((c) => c.id === cur) ? cur : list[0]?.id ?? null));
       })
-      .catch(() => { if (!cancelled) setResult({ key, list: [], error: true }); });
+      .catch((err) => { if (!cancelled) setResult({ key, list: [], error: true, code: err?.status }); });
     return () => { cancelled = true; };
   }, [search, category, key]);
 
@@ -152,7 +152,9 @@ export default function ExploreCourses({ user }) {
         )}
         {status === "error" && (
           <p role="alert" className="explore-note explore-error" data-testid="state-error">
-            Хичээлийн санг ачаалж чадсангүй. Сүлжээний холболтоо шалгаад дахин оролдоно уу.
+            {result.code === 401
+              ? <>Нэвтрэх хугацаа дууссан байна. <Link to="/login">Дахин нэвтэрнэ үү</Link>.</>
+              : "Хичээлийн санг ачаалж чадсангүй. Сүлжээний холболтоо шалгаад дахин оролдоно уу."}
           </p>
         )}
                 {status === "empty" && (

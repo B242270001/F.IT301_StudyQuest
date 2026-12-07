@@ -43,6 +43,7 @@ const reply = (status, body) => ({ ok: status < 400, status, statusText: "", jso
 
 let lecture;
 let failLectures;
+let lectureStatus; // Lab 6: GET /api/lectures/:id-д буцаах auth алдаа (401/403)
 
 function serveApi() {
   vi.stubGlobal(
@@ -57,6 +58,7 @@ function serveApi() {
       const lec = u.pathname.match(/^\/api\/lectures\/([^/]+)$/);
       if (lec) {
         if (failLectures) throw new Error("network");
+        if (lectureStatus) return reply(lectureStatus, { message: "auth" });
         if (lec[1] !== lecture.id) return reply(404, { message: "Лекц олдсонгүй" });
         if (method === "PUT") {
           lecture = { ...lecture, ...JSON.parse(opts.body) };
@@ -99,6 +101,7 @@ const reducedMotion = (matches) =>
 beforeEach(() => {
   lecture = baseLecture();
   failLectures = false;
+  lectureStatus = null;
   vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: seedProgress() }));
   reducedMotion(true);
   serveApi();
@@ -215,5 +218,38 @@ describe("LectureDetail", () => {
     fireEvent.click(within(screen.getByTestId("confirm-dialog")).getByTestId("confirm-cancel"));
     expect(screen.queryByTestId("confirm-dialog")).toBeNull();
     expect(fetch.mock.calls.some(([, opts]) => opts?.method === "DELETE")).toBe(false);
+  });
+
+  // ---- Lab 6: JWT ----
+
+  it("sends the Bearer token from the session with every explore request", async () => {
+    sessionStorage.setItem("studyquest.currentUser", JSON.stringify({ ...student, token: "jwt-abc" }));
+    try {
+      renderPage();
+      await screen.findByRole("heading", { level: 1, name: "React Components" });
+      const calls = fetch.mock.calls.filter(([url]) => String(url).startsWith("/api/lectures/"));
+      expect(calls.length).toBeGreaterThan(0);
+      for (const [, opts] of calls) expect(opts.headers.Authorization).toBe("Bearer jwt-abc");
+    } finally {
+      sessionStorage.removeItem("studyquest.currentUser");
+    }
+  });
+
+  it("asks the user to log in again when the API answers 401 (expired or revoked token)", async () => {
+    lectureStatus = 401;
+    renderPage();
+
+    const error = await screen.findByTestId("state-error");
+    expect(within(error).getByTestId("state-unauthorized")).toBeTruthy();
+    expect(within(error).getByRole("link", { name: "Нэвтрэх" }).getAttribute("href")).toBe("/login");
+  });
+
+  it("keeps the generic retry error for non-auth failures (500)", async () => {
+    lectureStatus = 500;
+    renderPage();
+
+    const error = await screen.findByTestId("state-error");
+    expect(within(error).queryByTestId("state-unauthorized")).toBeNull();
+    expect(within(error).getByRole("button", { name: "Дахин оролдох" })).toBeTruthy();
   });
 });

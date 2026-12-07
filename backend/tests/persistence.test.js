@@ -58,17 +58,19 @@ test("passwords are stored hashed, never in plain text", async () => {
 // ---- Persistence: backend restart-ийн дараа өгөгдөл хэвээр ----
 
 test("an edited and a deleted lecture and a new attempt survive a backend restart (MongoDB reconnect)", async () => {
-    const put = await request(app).put("/api/lectures/L01").send({ title: "Restart-ийн дараа ч үлдэнэ" });
+  const teacherLogin = await request(app).post("/api/auth/login").send({ username: "bagsh", password: "teacher123" });
+  const auth = { Authorization: `Bearer ${teacherLogin.body.token}` };
+  const put = await request(app).put("/api/lectures/L01").set(auth).send({ title: "Restart-ийн дараа ч үлдэнэ" });
   assert.equal(put.status, 200);
-  const del = await request(app).delete("/api/lectures/L06");
+  const del = await request(app).delete("/api/lectures/L06").set(auth);
   assert.equal(del.status, 204);
-  const attempt = await request(app).post("/api/lectures/L01/knowledge-check").send({ answers: ["буруу"] });
+  const attempt = await request(app).post("/api/lectures/L01/knowledge-check").set(auth).send({ answers: ["буруу"] });
   assert.equal(attempt.status, 201);
 
   await reconnectTestDB(); // сервер унаад дахин асахыг дууриана
 
-  const edited = await request(app).get("/api/lectures/L01");
+  const edited = await request(app).get("/api/lectures/L01").set(auth);
   assert.equal(edited.body.title, "Restart-ийн дараа ч үлдэнэ");
-  const deleted = await request(app).get("/api/lectures/L06");
+  const deleted = await request(app).get("/api/lectures/L06").set(auth);
   assert.equal(deleted.status, 404);
 });

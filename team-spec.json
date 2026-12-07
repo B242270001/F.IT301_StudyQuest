@@ -163,7 +163,8 @@
     },
     {
       "taskId": "TASK-05",
-      "name": "Хүслэн О.",
+      "name": "О. Хүслэн",
+      "studentId": "B242270073",
       "email": "otgoohuslen0918@gmail.com",
       "role": "Frontend / Explore Library with Search",
       "routes": [
@@ -172,10 +173,16 @@
       ],
       "apiEndpoints": [
         "GET /api/courses/explore",
-        "GET /api/lectures/:id"
+        "GET /api/courses/:courseId/topics",
+        "GET /api/lectures/:id",
+        "PUT /api/lectures/:id",
+        "DELETE /api/lectures/:id",
+        "POST /api/lectures/:id/knowledge-check"
       ],
       "tests": [
-        "frontend/tests/LectureDetail.test.jsx"
+        "frontend/tests/LectureDetail.test.jsx",
+        "frontend/tests/ExploreCourses.test.jsx",
+        "backend/tests/explore.test.js"
       ]
     },
     {
@@ -310,6 +317,39 @@
           "answer": "Block элемент"
         },
         "authorizedStatus": 200,
+        "anonymousStatus": 401
+      },
+      {
+        "taskId": "TASK-05",
+        "method": "GET",
+        "path": "/api/courses/explore",
+        "authorizedStatus": 200,
+        "anonymousStatus": 401
+      },
+      {
+        "taskId": "TASK-05",
+        "method": "GET",
+        "path": "/api/courses/C01/topics",
+        "authorizedStatus": 200,
+        "anonymousStatus": 401
+      },
+      {
+        "taskId": "TASK-05",
+        "method": "GET",
+        "path": "/api/lectures/L01",
+        "authorizedStatus": 200,
+        "anonymousStatus": 401
+      },
+      {
+        "taskId": "TASK-05",
+        "method": "POST",
+        "path": "/api/lectures/L01/knowledge-check",
+        "body": {
+          "answers": [
+            "x"
+          ]
+        },
+        "authorizedStatus": 201,
         "anonymousStatus": 401
       }
     ],
@@ -485,6 +525,51 @@
             "password": "teacher123"
           },
           "expectedStatus": 200
+        }
+      },
+      {
+        "taskId": "TASK-05",
+        "method": "PUT",
+        "path": "/api/lectures/L01",
+        "body": {
+          "title": "Лаб6 лекц"
+        },
+        "requiredRole": "TEACHER",
+        "anonymousStatus": 401,
+        "forbidden": {
+          "login": {
+            "username": "temuulen",
+            "password": "student123"
+          },
+          "expectedStatus": 403
+        },
+        "allowed": {
+          "login": {
+            "username": "bagsh",
+            "password": "teacher123"
+          },
+          "expectedStatus": 200
+        }
+      },
+      {
+        "taskId": "TASK-05",
+        "method": "DELETE",
+        "path": "/api/lectures/L06",
+        "requiredRole": "TEACHER",
+        "anonymousStatus": 401,
+        "forbidden": {
+          "login": {
+            "username": "temuulen",
+            "password": "student123"
+          },
+          "expectedStatus": 403
+        },
+        "allowed": {
+          "login": {
+            "username": "bagsh",
+            "password": "teacher123"
+          },
+          "expectedStatus": 204
         }
       }
     ],
@@ -2185,6 +2270,62 @@
       "id": "task03-lab6-overview",
       "method": "GET",
       "path": "/api/path/overview",
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
+      "taskId": "TASK-05",
+      "id": "lectures-explore-anonymous",
+      "method": "GET",
+      "path": "/api/courses/explore",
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
+      "taskId": "TASK-05",
+      "id": "lectures-topics-anonymous",
+      "method": "GET",
+      "path": "/api/courses/C01/topics",
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
+      "taskId": "TASK-05",
+      "id": "lecture-read-anonymous",
+      "method": "GET",
+      "path": "/api/lectures/L01",
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
+      "taskId": "TASK-05",
+      "id": "lecture-update-anonymous",
+      "method": "PUT",
+      "path": "/api/lectures/L01",
+      "body": {
+        "title": "Хакердсан гарчиг"
+      },
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
+      "taskId": "TASK-05",
+      "id": "lecture-delete-anonymous",
+      "method": "DELETE",
+      "path": "/api/lectures/L01",
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
+      "taskId": "TASK-05",
+      "id": "lecture-knowledge-check-anonymous",
+      "method": "POST",
+      "path": "/api/lectures/L01/knowledge-check",
+      "body": {
+        "answers": [
+          "x"
+        ]
+      },
       "expectedStatus": 401
     }
   ]
