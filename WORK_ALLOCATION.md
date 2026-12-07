@@ -204,6 +204,14 @@
 - **Файл:** `backend/src/routes/teacher.js`, `backend/src/store/teacher.js`, `backend/src/validators/teacherCourse.js`, `backend/src/models/explore.js` (`materials` талбар), `frontend/services/api.js` (`courseApi`)
 - **Тест:** `backend/tests/teacher.test.js`, `frontend/tests/TeacherRoom.test.jsx`, `frontend/tests/CourseForm.test.jsx`; scenario `task04-course-crud`, `task04-course-validation`, `task04-teacher-role`
 
+#### Lab 6 (Эзэмшигчийн эрх ба материал upload) — Д. Баттөмөр (TASK-04)
+- **Эзэмшигчийн шалгалт:** `PUT/DELETE /api/teacher/courses/:id` — зөвхөн хичээлийг үүсгэсэн багш (`createdBy`); өөр багш 403, хичээл байхгүй 404. Зөвшөөрлийг сервер дээр шалгана.
+- **Upload:** `POST /api/uploads/material` (зөвхөн TEACHER: нэвтрээгүй 401, STUDENT 403). Файлыг raw body, нэрийг `X-File-Name` header-ээр авч MongoDB `Material` collection-д хадгална → 201 `{ material: { id, name, type, sizeBytes, url } }`. Өргөтгөл+MIME таарахгүй/хоосон бол 422, 10 MB-аас их бол 413. `GET /api/uploads/material/:id` — нэвтэрсэн хэрэглэгч татна (401/404).
+- **Холбоос:** хичээл/лекцийн `materials[]` нь upload-ийн `url`-ийг хадгална; гаднын/хуурамч холбоос 422.
+- **Frontend:** `TeacherCourseForm.jsx` хадгалахдаа эхлээд файлуудыг `courseApi.uploadMaterial`-аар илгээж, серверийн 413/422 алдааг `material-error`-д харуулна.
+- **Файл:** `backend/src/routes/uploads.js`, `backend/src/models/Material.js`, `backend/src/routes/teacher.js` (owner check), `backend/src/store/teacher.js` (`findCourseOwner`), `backend/src/validators/teacherCourse.js` (`validateUpload`), `frontend/services/api.js`, `frontend/task-04-teacher/TeacherCourseForm.jsx`
+- **Тест:** `backend/tests/teacherLab6.test.js` (`test:ci`-д нэмсэн), `frontend/tests/CourseForm.test.jsx` (upload 2 тест); endpoint `teacher-material-upload-anonymous`, `teacher-course-update-anonymous`
+
 ### TASK-05 · Хүслэн О. · Reviewer: TASK-06
 - **Хэсэг:** Хичээлийн сан (хайлт, шүүлт), сэдвийн жагсаалт
 - **Routes:** `/explore`, `/topics/:courseId`

@@ -191,6 +191,30 @@ export const courseApi = {
     authFetch(`/api/teacher/courses/${encodeURIComponent(id)}`, { method: 'PUT', body: course }),
   deleteCourse: (id) => authFetch(`/api/teacher/courses/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   createLecture: (lecture) => authFetch('/api/teacher/lectures', { method: 'POST', body: lecture }),
+  // Lab 6: POST /api/uploads/material — файлыг raw body-оор, нэрийг X-File-Name-ээр илгээнэ.
+  // 201 → { material: { id, name, type, sizeBytes, url } }; 413 хэт том, 422 буруу төрөл.
+  async uploadMaterial(file) {
+    const token = authApi.getCurrentUser()?.token;
+    let res;
+    try {
+      res = await fetch('/api/uploads/material', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token || ''}`,
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-File-Name': encodeURIComponent(file.name),
+        },
+        body: file,
+      });
+    } catch {
+      throw new ApiError('Сервертэй холбогдож чадсангүй', 0);
+    }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new ApiError(data?.message || 'Файл upload хийж чадсангүй', res.status, data?.field || 'file');
+    }
+    return data;
+  },
 };
 
 // 5. Explore & Lectures Service (TASK-05)

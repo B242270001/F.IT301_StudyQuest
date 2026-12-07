@@ -87,6 +87,12 @@ export async function createCourse(value, teacherId) {
   return publicCourse(course);
 }
 
+// Lab 6: хичээлийн эзэмшигч (seed хичээлд createdBy байхгүй → null)
+export async function findCourseOwner(id) {
+  const course = await Course.findOne({ id }, { createdBy: 1 }).lean();
+  return course ? { createdBy: course.createdBy || null } : null;
+}
+
 export async function updateCourse(id, value) {
   const course = await Course.findOneAndUpdate({ id }, { $set: value }, { new: true }).lean();
   return course ? publicCourse(course) : null;

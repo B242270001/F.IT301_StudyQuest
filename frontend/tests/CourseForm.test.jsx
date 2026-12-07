@@ -19,8 +19,21 @@ function renderPage() {
 }
 
 // Lab 6: POST /api/teacher/courses, POST /api/teacher/lectures-ийг дуурайна
-function serveApi({ courseStatus = 201, courseBody } = {}) {
+function serveApi({ courseStatus = 201, courseBody, uploadStatus = 201, uploadBody } = {}) {
   const fetch = vi.fn(async (url, options = {}) => {
+    // Lab 6: POST /api/uploads/material — body нь File (JSON биш)
+    if (url === "/api/uploads/material") {
+      const name = decodeURIComponent(options.headers["X-File-Name"]);
+      return uploadStatus === 201
+        ? {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              material: { id: "a".repeat(24), name, type: "pdf", sizeBytes: options.body.size, url: `/api/uploads/material/${"a".repeat(24)}` },
+            }),
+          }
+        : { ok: false, status: uploadStatus, json: async () => uploadBody };
+    }
     const body = options.body ? JSON.parse(options.body) : {};
     if (url === "/api/teacher/courses") {
       return courseStatus === 201
@@ -178,6 +191,49 @@ describe("TeacherCourseForm", () => {
 
     expect(screen.queryByTestId("material-error")).toBeNull();
     expect(screen.getByText(/slides\.pdf/)).toBeTruthy();
+  });
+
+  // Lab 6: материал серверт upload хийгдэж, хариуны холбоос хичээлд хадгалагдана
+  function fillValidCourse() {
+    fireEvent.change(screen.getByTestId("course-title-input"), { target: { value: "Мобайл хөгжүүлэлт" } });
+    fireEvent.click(screen.getByTestId("course-category-PROGRAMMING"));
+    fireEvent.change(screen.getByTestId("course-description-input"), {
+      target: { value: "React Native ашиглан гар утасны апп бүтээх." },
+    });
+    const file = new File(["%PDF-1.4"], "Лекц 1.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByTestId("material-input"), { target: { files: [file] } });
+    return file;
+  }
+
+  it("uploads materials via POST /api/uploads/material before creating the course", async () => {
+    const fetch = serveApi();
+    renderPage();
+    const file = fillValidCourse();
+    fireEvent.click(screen.getByTestId("course-save"));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/teacher"));
+    const [, upload] = fetch.mock.calls.find(([url]) => url === "/api/uploads/material");
+    expect(upload.method).toBe("POST");
+    expect(upload.body).toBe(file);
+    expect(upload.headers["Content-Type"]).toBe("application/pdf");
+    expect(decodeURIComponent(upload.headers["X-File-Name"])).toBe("Лекц 1.pdf");
+
+    const [, create] = fetch.mock.calls.find(([url]) => url === "/api/teacher/courses");
+    expect(JSON.parse(create.body).materials).toEqual([
+      expect.objectContaining({ name: "Лекц 1.pdf", url: `/api/uploads/material/${"a".repeat(24)}` }),
+    ]);
+  });
+
+  it("shows the server's upload error (413) and creates no course", async () => {
+    const fetch = serveApi({ uploadStatus: 413, uploadBody: { message: "Файл 10 MB-аас хэтрэхгүй", field: "file" } });
+    renderPage();
+    fillValidCourse();
+    fireEvent.click(screen.getByTestId("course-save"));
+
+    expect(await screen.findByTestId("material-error")).toBeTruthy();
+    expect(screen.getByTestId("material-error").textContent).toBe("Файл 10 MB-аас хэтрэхгүй");
+    expect(fetch.mock.calls.some(([url]) => url === "/api/teacher/courses")).toBe(false);
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("cancel button navigates back to /teacher", () => {

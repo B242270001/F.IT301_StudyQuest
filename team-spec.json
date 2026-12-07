@@ -1755,6 +1755,27 @@
     },
     {
       "lab": 6,
+      "taskId": "TASK-04",
+      "id": "teacher-course-update-anonymous",
+      "method": "PUT",
+      "path": "/api/teacher/courses/C01",
+      "body": {
+        "title": "Хакер засвар",
+        "description": "Нэвтрээгүй хэрэглэгчийн засварын оролдлого",
+        "category": "WEB"
+      },
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
+      "taskId": "TASK-04",
+      "id": "teacher-material-upload-anonymous",
+      "method": "POST",
+      "path": "/api/uploads/material",
+      "expectedStatus": 401
+    },
+    {
+      "lab": 6,
       "taskId": "TASK-06",
       "id": "achievements-create-anonymous",
       "method": "POST",
