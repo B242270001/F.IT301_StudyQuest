@@ -11,6 +11,7 @@ import { healthRouter } from "./routes/health.js";
 import { leaderboardRouter } from "./routes/leaderboard.js";
 import { notesRouter } from "./routes/notes.js";
 import { quizRouter } from "./routes/quiz.js";
+import { teacherRouter } from "./routes/teacher.js";
 import { usersRouter } from "./routes/users.js";
 import learningPathsRouter from "./routes/learingPaths.js";
 import { pathUnitsRouter } from "./routes/pathUnits.js";
@@ -33,6 +34,7 @@ export function createApp() {
   app.use("/api", exploreRouter); // TASK-05
   app.use("/api", achievementsRouter); // TASK-06
   app.use("/api", quizRouter); // TASK-02
+  app.use("/api", teacherRouter); // TASK-04
   app.use("/api/learning-paths", learningPathsRouter); // TASK-03
   app.use("/api", pathUnitsRouter); // TASK-03
 

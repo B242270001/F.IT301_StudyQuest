@@ -182,6 +182,14 @@
   3. Статистик карт, bar chart, суралцагчийн хүснэгт (хайлттай) харагдана.
   4. Student-д `state-forbidden`.
 
+#### Lab 4–6 (Багшийн API ба MongoDB) — TASK-04-ийн хэсгийг TASK-01 гүйцэтгэв
+- **Шалтгаан:** TASK-04-ийн backend (Lab 4) буцаагдсан (`1b0e7bb`), Lab 5–6-д багшийн өрөө mock/localStorage дээр үлдсэн байсан. Багийн тохиролцоогоор TASK-01 (А. Төгөлдөр) хэрэгжүүлэв.
+- **Endpoint:** `GET /api/teacher/overview`, `POST /api/teacher/courses` (201/422), `PUT /api/teacher/courses/:id` (200/404/422), `DELETE /api/teacher/courses/:id` (204/404, сэдэв·лекц·нэгж хамт устна), `POST /api/teacher/lectures` (201/404/422). Бүгд зөвхөн TEACHER: нэвтрээгүй 401, STUDENT 403.
+- **Өгөгдөл:** TASK-05-ийн `Course`/`Topic`/`Lecture` model-ийг дахин ашиглав (багшийн нэмсэн хичээл Хичээлийн санд шууд харагдана); статистик нь TASK-02-ийн `QuizAttempt`, TASK-03-ийн `Unit`-аас. Материалын зөвхөн мета өгөгдөл (нэр, төрөл, хэмжээ) хадгална.
+- **Frontend:** `TeacherRoom.jsx`, `TeacherCourseForm.jsx` → `/api/teacher/*`; устгахад `window.confirm`-ийн оронд `ConfirmDialog`; ангилал `<select>`-ийн оронд дарж сонгох товч (`course-category-WEB` г.м.); засах/устгах товчны testId хичээлээр (`course-edit-btn-C04`).
+- **Файл:** `backend/src/routes/teacher.js`, `backend/src/store/teacher.js`, `backend/src/validators/teacherCourse.js`, `backend/src/models/explore.js` (`materials` талбар), `frontend/services/api.js` (`courseApi`)
+- **Тест:** `backend/tests/teacher.test.js`, `frontend/tests/TeacherRoom.test.jsx`, `frontend/tests/CourseForm.test.jsx`; scenario `task04-course-crud`, `task04-course-validation`, `task04-teacher-role`
+
 ### TASK-05 · Хүслэн О. · Reviewer: TASK-06
 - **Хэсэг:** Хичээлийн сан (хайлт, шүүлт), сэдвийн жагсаалт
 - **Routes:** `/explore`, `/topics/:courseId`

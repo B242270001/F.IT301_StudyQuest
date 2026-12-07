@@ -172,27 +172,15 @@ export const pathApi = {
 };
 
 // 4. Course & Teacher Management Service (TASK-04)
+// Багшийн өрөө — MongoDB дээрх /api/teacher/* (зөвхөн TEACHER; алдааг ApiError-оор шиднэ)
 export const courseApi = {
-  async getCourses() {
-    const res = await fetch('/mock/courses.json');
-    const data = await res.json();
-    return data.courses || [];
-  },
-
-  async getById(id) {
-    const list = await this.getCourses();
-    return list.find((c) => c.id === id) || { id, title: 'Веб систем ба технологи' };
-  },
-
-  async createCourse(courseData) {
-    console.log('Course created in DB:', courseData);
-    return { success: true, id: `C${Date.now()}`, ...courseData };
-  },
-
-  async deleteCourse(id) {
-    console.log('Course deleted in DB:', id);
-    return { success: true, id };
-  },
+  // { stats, xpByCourse, courses, students }
+  getOverview: () => authFetch('/api/teacher/overview'),
+  createCourse: (course) => authFetch('/api/teacher/courses', { method: 'POST', body: course }),
+  updateCourse: (id, course) =>
+    authFetch(`/api/teacher/courses/${encodeURIComponent(id)}`, { method: 'PUT', body: course }),
+  deleteCourse: (id) => authFetch(`/api/teacher/courses/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  createLecture: (lecture) => authFetch('/api/teacher/lectures', { method: 'POST', body: lecture }),
 };
 
 // 5. Explore & Lectures Service (TASK-05)

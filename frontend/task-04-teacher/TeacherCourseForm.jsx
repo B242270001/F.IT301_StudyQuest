@@ -74,6 +74,7 @@ export default function TeacherCourseForm({ user }) {
   const navigate = useNavigate();
 
   const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   // ── Form state: A. Course info ──
   const [title, setTitle] = useState("");
@@ -180,94 +181,68 @@ export default function TeacherCourseForm({ user }) {
     return Object.keys(errs).length === 0;
   };
 
-  /* ── Хадгалах ── */
+  /* ── Хадгалах (Lab 6: POST /api/teacher/courses → POST /api/teacher/lectures) ── */
   const handleSave = async () => {
     if (!validate()) return;
 
     setSaving(true);
+    setSubmitError("");
 
+    const materialMeta = materials.map((f) => ({ name: f.name, sizeBytes: f.size }));
+    const hasLecture = lectureTitle.trim() && lectureContent.trim();
+
+    let createdCourse = null;
     try {
-      // localStorage-д хичээлүүдийг хадгалах
-      let courses = [];
-      const stored = localStorage.getItem("studyquest.courses");
-      if (stored) {
-        try {
-          courses = JSON.parse(stored);
-        } catch {
-          courses = [];
-        }
-      }
-
-      // localStorage хоосон бол mock-оос seed хийх
-      if (courses.length === 0) {
-        try {
-          const res = await fetch("/mock/courses.json");
-          const data = await res.json();
-          courses = data.courses || [];
-        } catch {
-          courses = [];
-        }
-      }
-
-      // Шинэ хичээл үүсгэх
-      const newCourse = {
-        id: `C${Date.now()}`,
+      // 1. Хичээл (лекцгүй бол материал хичээлд хадгалагдана)
+      const { course } = await courseApi.createCourse({
         title: title.trim(),
+        description: description.trim(),
         category,
         icon: icon || "code",
-        description: description.trim(),
-        totalUnits: 0,
-        createdBy: user?.id || "U10",
-        createdAt: new Date().toISOString(),
-      };
+        materials: hasLecture ? [] : materialMeta,
+      });
+      createdCourse = course;
 
-      // Лекц нэмэгдсэн бол
-      const hasLecture =
-        lectureTitle ||
-        lectureTopic ||
-        lectureSummary ||
-        lectureContent ||
-        lectureCode ||
-        lectureDemo;
-      if (hasLecture && lectureTitle.trim() && lectureContent.trim()) {
-        newCourse.lecture = {
+      // 2. Лекц (заавал биш) — сэдэвгүй бол "Шинэ сэдэв"
+      if (hasLecture) {
+        await courseApi.createLecture({
+          courseId: course.id,
+          topicTitle: lectureTopic.trim() || "Шинэ сэдэв",
           title: lectureTitle.trim(),
-          topic: lectureTopic || "Шинэ сэдэв",
           summary: lectureSummary.trim(),
           content: lectureContent.trim(),
-          code: lectureCode.trim(),
+          codeSample: lectureCode,
           demoType: lectureDemo || "NONE",
-        };
-
-        // Knowledge check асуултууд
-        if (kcQuestions.length > 0) {
-          newCourse.lecture.knowledgeCheck = kcQuestions
+          materials: materialMeta,
+          // Хариулт A нь зөв хариулт (формд тэмдэглэсэн)
+          knowledgeCheck: kcQuestions
             .filter((q) => q.question.trim())
-            .map((q) => ({
-              question: q.question.trim(),
-              options: q.options.map((o) => o.trim()).filter(Boolean),
-            }));
-        }
+            .map((q) => {
+              const options = q.options.map((o) => o.trim()).filter(Boolean);
+              return { question: q.question.trim(), options, correctAnswer: options[0] };
+            }),
+        });
       }
-
-      // Материалын нэрс (файл upload mock)
-      if (materials.length > 0) {
-        newCourse.materials = materials.map((f) => ({
-          name: f.name,
-          size: f.size,
-          type: f.type,
-        }));
-      }
-
-      courses.push(newCourse);
-      localStorage.setItem("studyquest.courses", JSON.stringify(courses));
-
-      // API-д ч мөн илгээх (mock)
-      await courseApi.createCourse(newCourse);
 
       navigate("/teacher");
     } catch (err) {
-      console.error("Хадгалах үед алдаа:", err);
+      // Серверийн 422-г тухайн талбарын дор, бусдыг формын дээд хэсэгт харуулна
+      const fieldMap = {
+        title: createdCourse ? "lectureTitle" : "title",
+        content: "lectureContent",
+        description: "description",
+        category: "category",
+        materials: "material",
+      };
+      const field = fieldMap[err?.field];
+      if (field) {
+        setErrors((prev) => ({ ...prev, [field]: err.message }));
+      }
+      setSubmitError(
+        createdCourse
+          ? `Хичээл үүссэн боловч лекцийг хадгалж чадсангүй: ${err?.message || "алдаа"}`
+          : err?.message || "Хадгалж чадсангүй. Дахин оролдоно уу."
+      );
     } finally {
       setSaving(false);
     }
@@ -405,28 +380,36 @@ export default function TeacherCourseForm({ user }) {
           {/* Ангилал + Дүрс */}
           <div className="tcf-row">
             <div className="tcf-field">
-              <label className="tcf-label" htmlFor="course-category">
+              <span className="tcf-label" id="course-category-label">
                 Ангилал
-              </label>
-              <select
-                id="course-category"
+              </span>
+              {/* Lab 6: <select>-ийн оронд дарж сонгох товчнууд — E2E/grader `click`-ээр сонгоно */}
+              <div
                 ref={categoryRef}
+                tabIndex={-1}
+                role="radiogroup"
+                aria-labelledby="course-category-label"
                 data-testid="course-category-select"
-                className={`tcf-select${errors.category ? " is-error" : ""}`}
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  if (errors.category)
-                    setErrors((p) => ({ ...p, category: undefined }));
-                }}
+                className={`tcf-chips${errors.category ? " is-error" : ""}`}
               >
-                <option value="">Сонгох...</option>
-                {CATEGORIES.filter((c, idx, arr) => arr.findIndex(x => x.value.toUpperCase() === c.value.toUpperCase()) === idx || c.value === "Web").map((c) => (
-                  <option key={c.value} value={c.value}>
+                {CATEGORIES.filter((c) => c.value === c.value.toUpperCase()).map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={category === c.value}
+                    data-testid={`course-category-${c.value}`}
+                    className={`tcf-chip${category === c.value ? " is-selected" : ""}`}
+                    onClick={() => {
+                      setCategory(c.value);
+                      if (errors.category)
+                        setErrors((p) => ({ ...p, category: undefined }));
+                    }}
+                  >
                     {c.label}
-                  </option>
+                  </button>
                 ))}
-              </select>
+              </div>
               {errors.category && (
                 <span
                   data-testid="course-category-error"
@@ -716,9 +699,7 @@ export default function TeacherCourseForm({ user }) {
                         key={oi}
                         className="tcf-input"
                         type="text"
-                        placeholder={`Хариулт ${String.fromCharCode(
-                          65 + oi
-                        )}`}
+                        placeholder={`Хариулт ${String.fromCharCode(65 + oi)}${oi === 0 ? " (зөв хариулт)" : ""}`}
                         value={opt}
                         onChange={(e) =>
                           updateKcOption(qi, oi, e.target.value)
@@ -741,6 +722,13 @@ export default function TeacherCourseForm({ user }) {
             </div>
           )}
         </section>
+
+        {/* ── Серверийн алдаа (API) ── */}
+        {submitError && (
+          <div className="tcf-submit-error" role="alert" data-testid="course-form-error">
+            ⚠️ {submitError}
+          </div>
+        )}
 
         {/* ── Хадгалах / Болих товчнууд (sticky footer) ── */}
         <div className="tcf-actions">

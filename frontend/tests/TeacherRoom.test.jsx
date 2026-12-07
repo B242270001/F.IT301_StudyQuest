@@ -5,16 +5,25 @@ import TeacherRoom from "../task-04-teacher/TeacherRoom";
 import coursesData from "../../public/mock/courses.json";
 import usersData from "../../public/mock/users.json";
 
-/* ── Mock fetch ── */
-const mockFiles = {
-  "/mock/courses.json": coursesData,
-  "/mock/users.json": usersData,
-};
+/* ── Lab 6: backend API-г дуурайх (GET /api/teacher/overview, DELETE /api/teacher/courses/:id) ── */
+const students = usersData.users.filter((u) => u.role === "STUDENT");
+const overview = (courses = coursesData.courses) => ({
+  stats: { courseCount: courses.length, studentCount: students.length, avgScore: 72, attemptCount: 9 },
+  xpByCourse: courses.map((c) => ({ courseId: c.id, title: c.title, xp: 400 })),
+  courses,
+  students,
+});
 
 function serveMock(override) {
-  const fetch = vi.fn(async (url) =>
-    override?.(url) ?? { ok: true, json: async () => mockFiles[url] }
-  );
+  const fetch = vi.fn(async (url, options = {}) => {
+    const custom = override?.(url, options);
+    if (custom) return custom;
+    if (url === "/api/teacher/overview") return { ok: true, status: 200, json: async () => overview() };
+    if (url.startsWith("/api/teacher/courses/") && options.method === "DELETE") {
+      return { ok: true, status: 204, json: async () => null };
+    }
+    return { ok: false, status: 404, json: async () => ({ message: "Not found" }) };
+  });
   vi.stubGlobal("fetch", fetch);
   return fetch;
 }
@@ -84,8 +93,7 @@ describe("TeacherRoom", () => {
     const searchInput = await screen.findByTestId("student-search");
     expect(searchInput).toBeTruthy();
 
-    // Students from mock data should appear (only STUDENT role)
-    const students = usersData.users.filter((u) => u.role === "STUDENT");
+    // Students from the API should appear (only STUDENT role)
     expect(screen.getByText(students[0].displayName)).toBeTruthy();
   });
 
@@ -104,45 +112,75 @@ describe("TeacherRoom", () => {
   });
 
   it("shows empty state when no courses exist", async () => {
-    serveMock((url) => {
-      if (url === "/mock/courses.json") {
-        return { ok: true, json: async () => ({ courses: [] }) };
-      }
-      return undefined;
-    });
+    serveMock((url) =>
+      url === "/api/teacher/overview" ? { ok: true, status: 200, json: async () => overview([]) } : undefined
+    );
     renderPage();
 
     expect(await screen.findByTestId("state-empty")).toBeTruthy();
     expect(screen.getAllByText(/Хичээл алга/).length).toBeGreaterThan(0);
   });
 
-  it("delete button triggers window.confirm", async () => {
-    serveMock();
-    const confirmSpy = vi.fn(() => false);
-    vi.stubGlobal("confirm", confirmSpy);
+  it("delete button opens a confirmation dialog; cancel keeps the course", async () => {
+    const fetch = serveMock();
     renderPage();
 
-    const deleteButtons = await screen.findAllByTestId("course-delete-btn");
+    const deleteButtons = await screen.findAllByTestId(/^course-delete-btn-/);
     fireEvent.click(deleteButtons[0]);
 
-    expect(confirmSpy).toHaveBeenCalledWith("Энэ хичээлийг устгах уу?");
+    expect(screen.getByTestId("confirm-dialog")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("confirm-cancel"));
+    expect(screen.queryByTestId("confirm-dialog")).toBeNull();
+    expect(screen.getAllByTestId("course-row")).toHaveLength(coursesData.courses.length);
+    expect(fetch.mock.calls.some(([, o]) => o?.method === "DELETE")).toBe(false);
   });
 
   it("removes course from table when delete is confirmed", async () => {
     serveMock();
-    vi.stubGlobal("confirm", () => true);
     renderPage();
 
     const rowsBefore = await screen.findAllByTestId("course-row");
     const initialCount = rowsBefore.length;
 
-    fireEvent.click(screen.getAllByTestId("course-delete-btn")[0]);
+    fireEvent.click(screen.getAllByTestId(/^course-delete-btn-/)[0]);
+    fireEvent.click(screen.getByTestId("confirm-delete"));
 
     // After deletion, one fewer row
     await waitFor(() => {
       const rowsAfter = screen.getAllByTestId("course-row");
       expect(rowsAfter).toHaveLength(initialCount - 1);
     });
+  });
+
+  it("calls DELETE /api/teacher/courses/:id when deletion is confirmed", async () => {
+    const fetch = serveMock();
+    renderPage();
+
+    fireEvent.click((await screen.findAllByTestId(/^course-delete-btn-/))[0]);
+    fireEvent.click(screen.getByTestId("confirm-delete"));
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        `/api/teacher/courses/${coursesData.courses[0].id}`,
+        expect.objectContaining({ method: "DELETE" })
+      )
+    );
+  });
+
+  it("shows server stats from /api/teacher/overview", async () => {
+    serveMock();
+    renderPage();
+    expect((await screen.findByTestId("stat-avg-score")).textContent).toContain("72");
+    expect(screen.getByTestId("stat-attempts").textContent).toContain("9");
+  });
+
+  it("shows the error state when the API fails", async () => {
+    serveMock((url) =>
+      url === "/api/teacher/overview"
+        ? { ok: false, status: 500, json: async () => ({ message: "Серверийн алдаа" }) }
+        : undefined
+    );
+    renderPage();
+    expect(await screen.findByTestId("state-error")).toBeTruthy();
   });
 
   it("shows loading state initially", () => {
