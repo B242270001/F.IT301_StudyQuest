@@ -158,6 +158,73 @@ describe("TASK-02: AdminQuestions on /api/admin/questions", () => {
     expect(JSON.parse(post[1].body)).toMatchObject({ unitId: "UN07", correctAnswer: "a", options: ["a", "b", "c", "d"] });
   });
 
+  it("blocks invalid form on the client and sends no POST", async () => {
+    const fetch = serve({ "GET /api/admin/questions": () => json(200, []) });
+    render(<MemoryRouter><AdminQuestions user={teacher} /></MemoryRouter>);
+    await screen.findByTestId("questions-empty");
+
+    fireEvent.change(screen.getByTestId("question-xp-input"), { target: { value: "0" } });
+    fireEvent.click(screen.getByTestId("question-save-btn"));
+
+    expect(await screen.findByTestId("question-error-questionText")).toBeInTheDocument();
+    expect(screen.getByTestId("question-error-options")).toBeInTheDocument();
+    expect(screen.getByTestId("question-error-correctAnswer")).toBeInTheDocument();
+    expect(screen.getByTestId("question-error-xpReward")).toBeInTheDocument();
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+  });
+
+  it("edits a question with PUT and deletes one with DELETE", async () => {
+    let list = [{
+      id: "Q09",
+      unitId: "UN07",
+      type: "MULTIPLE_CHOICE",
+      questionText: "Анхны асуулт",
+      options: ["a", "b", "c", "d"],
+      correctAnswer: "a",
+      xpReward: 10,
+    }];
+    const fetch = serve({
+      "GET /api/admin/questions": () => json(200, list),
+      "PUT /api/admin/questions/Q09": () => {
+        list = [{ ...list[0], questionText: "Зассан асуулт" }];
+        return json(200, list[0]);
+      },
+      "DELETE /api/admin/questions/Q09": () => {
+        list = [];
+        return { ok: true, status: 204, json: async () => null };
+      },
+    });
+    render(<MemoryRouter><AdminQuestions user={teacher} /></MemoryRouter>);
+    await screen.findByTestId("question-row-Q09");
+
+    fireEvent.click(screen.getByTestId("question-edit-Q09"));
+    fireEvent.change(screen.getByTestId("question-text-input"), { target: { value: "Зассан асуулт" } });
+    fireEvent.click(screen.getByTestId("question-save-btn"));
+    expect(await screen.findByTestId("admin-success")).toHaveTextContent("Q09 шинэчлэгдлээ");
+    const put = fetch.mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(JSON.parse(put[1].body).questionText).toBe("Зассан асуулт");
+
+    fireEvent.click(screen.getByTestId("question-delete-Q09"));
+    expect(await screen.findByTestId("questions-empty")).toBeInTheDocument();
+  });
+
+  it("shows login link on 401 and server message on 403", async () => {
+    serve({ "GET /api/admin/questions": () => json(401, { message: "Нэвтрээгүй байна" }) });
+    const { unmount } = render(<MemoryRouter><AdminQuestions user={teacher} /></MemoryRouter>);
+    expect(await screen.findByTestId("admin-login-link")).toBeInTheDocument();
+    unmount();
+
+    serve({
+      "GET /api/admin/questions": () => json(200, []),
+      "POST /api/admin/questions": () => json(403, { message: "Энэ үйлдлийг хийх эрх танд байхгүй" }),
+    });
+    render(<MemoryRouter><AdminQuestions user={teacher} /></MemoryRouter>);
+    await screen.findByTestId("questions-empty");
+    fill();
+    fireEvent.click(screen.getByTestId("question-save-btn"));
+    expect(await screen.findByTestId("admin-error")).toHaveTextContent("Энэ үйлдлийг хийх эрх танд байхгүй");
+  });
+
   it("shows the server's 422 message on the offending field", async () => {
     serve({
       "GET /api/admin/questions": () => json(200, []),
@@ -213,5 +280,16 @@ describe("TASK-02: PracticeCourses on /api/courses/practice", () => {
     serve({ "GET /api/courses/practice": () => json(200, []) });
     render(<MemoryRouter><PracticeCourses user={student} /></MemoryRouter>);
     expect(await screen.findByTestId("practice-empty")).toBeInTheDocument();
+  });
+
+  it("shows a login link when quiz or practice API rejects with 401", async () => {
+    serve({ "GET /api/quiz/UN04": () => json(401, { message: "Нэвтрээгүй байна" }) });
+    const { unmount } = renderQuiz();
+    expect(await screen.findByTestId("quiz-login-link")).toBeInTheDocument();
+    unmount();
+
+    serve({ "GET /api/courses/practice": () => json(401, { message: "Нэвтрээгүй байна" }) });
+    render(<MemoryRouter><PracticeCourses user={student} /></MemoryRouter>);
+    expect(await screen.findByTestId("practice-login-link")).toBeInTheDocument();
   });
 });

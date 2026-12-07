@@ -44,7 +44,11 @@ quizRouter.get(
 quizRouter.get(
   "/quiz/:unitId",
   asyncHandler(async (req, res) => {
-    const questions = await listQuestions(req.params.unitId.toUpperCase());
+    const unit = req.params.unitId.trim().toUpperCase();
+    if (!unit) {
+      return res.status(404).json({ message: "Энэ нэгжид асуулт олдсонгүй" });
+    }
+    const questions = await listQuestions(unit);
     if (questions.length === 0) {
       return res.status(404).json({ message: "Энэ нэгжид асуулт олдсонгүй" });
     }
@@ -57,13 +61,18 @@ quizRouter.post(
   "/quiz/check",
   asyncHandler(async (req, res) => {
     const { questionId, answer } = req.body ?? {};
-    if (typeof questionId !== "string" || typeof answer !== "string" || !answer.trim()) {
+    if (
+      typeof questionId !== "string" ||
+      !questionId.trim() ||
+      typeof answer !== "string" ||
+      !answer.trim()
+    ) {
       return res.status(422).json({ message: "questionId ба answer шаардлагатай", field: "answer" });
     }
-    const question = await findQuestion(questionId);
+    const question = await findQuestion(questionId.trim());
     if (!question) return notFound(res);
     res.status(200).json({
-      questionId,
+      questionId: question._id,
       correct: answer === question.correctAnswer,
       correctAnswer: question.correctAnswer,
       explanation: question.explanation,
@@ -76,7 +85,14 @@ quizRouter.post(
   "/quiz/submit",
   asyncHandler(async (req, res) => {
     const { unitId, answers } = req.body ?? {};
-    if (typeof unitId !== "string" || !Array.isArray(answers) || answers.length === 0) {
+    if (typeof unitId !== "string" || !unitId.trim()) {
+      return res.status(422).json({ message: "unitId шаардлагатай", field: "unitId" });
+    }
+    if (
+      !Array.isArray(answers) ||
+      answers.length === 0 ||
+      answers.some((a) => !a || typeof a.questionId !== "string" || !a.questionId.trim())
+    ) {
       return res.status(422).json({ message: "unitId ба answers шаардлагатай", field: "answers" });
     }
     const unit = unitId.trim().toUpperCase();
@@ -94,7 +110,7 @@ quizRouter.use("/admin/questions", requireAuth, requireRole("TEACHER"));
 quizRouter.get(
   "/admin/questions",
   asyncHandler(async (req, res) => {
-    const unitId = typeof req.query.unitId === "string" ? req.query.unitId.toUpperCase() : "";
+    const unitId = typeof req.query.unitId === "string" ? req.query.unitId.trim().toUpperCase() : "";
     res.status(200).json(await listQuestions(unitId));
   }),
 );
@@ -115,6 +131,9 @@ quizRouter.put(
   asyncHandler(async (req, res) => {
     const { error, value } = validateQuestion(req.body, { partial: true });
     if (error) return sendError(res, error);
+    if (Object.keys(value).length === 0) {
+      return res.status(422).json({ message: "Шинэчлэх талбар оруулна уу", field: "questionText" });
+    }
     const current = await findQuestion(req.params.id);
     if (!current) return notFound(res);
     const mismatch = checkAnswerInOptions(

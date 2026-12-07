@@ -136,6 +136,20 @@
   2. `/quiz/:unitId` дээр асуулт `GET /api/quiz/:unitId`-ээс ачаална; `Шалгах` → `POST /api/quiz/check`; `Дуусгах` → `POST /api/quiz/submit` (оролдлого MongoDB-д хадгалагдаж XP нэмэгдэнэ) → `/quiz/result`.
   3. Loading (`quiz-loading`), success (`admin-success`, `quiz-feedback`), error (`quiz-error`, `admin-error`), буруу unitId → `state-not-found` төлөвүүд ялгаатай харагдана.
 
+#### Lab 6 (Authentication, authorization, test, Docker) — TASK-02
+- **Хэсэг:** Practice/Quiz/AdminQuestions-ийн JWT authentication ба role-based authorization (`requireAuth`, `requireRole("TEACHER")`), өөрийн хүрээ (own scope), `/practice`-ийн бодит `/api/courses/practice` интеграци, `/admin/questions` клиент/сервер validation ба засах (PUT) урсгал, frontend/backend `test:ci` + Playwright E2E.
+- **Эрх ба өөрийн хүрээ:**
+  - `/api/quiz/:unitId`, `/api/quiz/check`, `/api/quiz/submit`, `/api/quiz/attempts/latest` → JWT шаардана (нэвтрээгүй/хуурамч/logout token → **401**); оролдлого ба XP нь зөвхөн `req.user._id`-д хадгалагдаж уншигдана.
+  - `GET/POST/PUT/DELETE /api/admin/questions[/:id]` → зөвхөн **TEACHER** (нэвтрээгүй **401**, STUDENT **403**, role-ийг DB-ээс шалгана, `createdBy` нь `req.user._id`).
+- **Endpoint ба интеграци:** `GET /api/courses/practice` (MongoDB Course-оос буцаана — mock data-гүй), `QuizAttempt.toJSON()`-д `userId` талбар, `POST /api/quiz/submit` дээр `unitId`/`answers` хатуу validation (422), `PUT /api/admin/questions/:id` хоосон бие → 422.
+- **Frontend:** `PracticeCourses.jsx` нь `/api/courses/practice` + `/api/path/overview`-оос уншина (`practice-loading`/`practice-error`/`practice-empty`, 401 үед `practice-login-link`). `QuizQuestion.jsx` 401 үед `quiz-login-link`. `AdminQuestions.jsx` нь `questionValidation.js`-ээр талбарын validation (`question-error-*`), `PUT /api/admin/questions/:id` засах урсгал (`question-edit-*`), 401/403 алдааг харуулна.
+- **Файл:** `backend/src/routes/quiz.js`, `backend/src/store/quiz.js`, `backend/src/models/QuizAttempt.js`, `backend/package.json`, `frontend/services/api.js` (`quizApi`), `frontend/task-02-quiz/{PracticeCourses.jsx,PracticeCourses.css,QuizQuestion.jsx,AdminQuestions.jsx,questionValidation.js}`, `team-spec.json`, `WORK_ALLOCATION.md`
+- **Тест:** `backend/tests/quizAuthz.test.js` (401/403/DB-role/forged/revoked/own-scope/422), `backend/tests/questions_crud.test.js`, `backend/tests/quizSeed.test.js`, `frontend/tests/PracticeCourses.test.jsx`, `frontend/tests/QuizQuestion.test.jsx`, `e2e/quiz.spec.js` (`@integration @auth @validation`)
+- **Хүлээн авах шалгуур:**
+  1. Нэвтрээгүй хүсэлт → 401, STUDENT-ээр `/api/admin/questions` → 403, TEACHER → 200/201/204 (`authScenario`).
+  2. `/practice`, `/quiz/:unitId`, `/admin/questions` бүхэлдээ бодит API ашиглана (mock data хамааралгүй), 401/403 болон validation алдаа зөв харагдана.
+  3. `npm run test:ci` болон `npm run build` бүх тест ногоон ажиллана.
+
 ### TASK-03 · Тэмүүлэн (Temka) · Reviewer: TASK-04
 - **Хэсэг:** Хэвтээ суралцах зам, Quiz result, mock store (Context + localStorage)
 - **Routes:** `/practice/:courseId`, `/quiz/result`
