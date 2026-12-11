@@ -129,12 +129,21 @@ test("PUT /api/teacher/courses/:id returns 404 for a missing course", async () =
 });
 
 test("DELETE /api/teacher/courses/:id removes the course's topics, lectures and units too", async () => {
-  await Unit.create({ _id: "UNX1", courseId: "C01", title: "Түр нэгж", order: 99 });
-  const res = await request(app).delete("/api/teacher/courses/C01").set(teacher);
+  const { id } = (await request(app).post("/api/teacher/courses").set(teacher).send(NEW_COURSE)).body.course;
+  await Unit.create({ _id: "UNX1", courseId: id, title: "Түр нэгж", order: 99 });
+  const res = await request(app).delete(`/api/teacher/courses/${id}`).set(teacher);
   assert.equal(res.status, 204);
-  assert.equal(await Topic.countDocuments({ courseId: "C01" }), 0);
-  assert.equal(await Lecture.countDocuments({ courseId: "C01" }), 0);
-  assert.equal(await Unit.countDocuments({ courseId: "C01" }), 0);
+  assert.equal(await Topic.countDocuments({ courseId: id }), 0);
+  assert.equal(await Lecture.countDocuments({ courseId: id }), 0);
+  assert.equal(await Unit.countDocuments({ courseId: id }), 0);
+});
+
+test("DELETE /api/teacher/courses/:id refuses to delete a core (seed) course", async () => {
+  const res = await request(app).delete("/api/teacher/courses/C01").set(teacher);
+  assert.equal(res.status, 403);
+  assert.ok(await Course.exists({ id: "C01" }));
+  const overview = await request(app).get("/api/teacher/overview").set(teacher);
+  assert.equal(overview.body.courses.find((c) => c.id === "C01").isCore, true);
 });
 
 /* ---------- Лекц ---------- */

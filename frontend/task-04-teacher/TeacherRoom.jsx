@@ -412,14 +412,24 @@ export default function TeacherRoom({ user, onLogout }) {
                           <img src={iconEdit} alt="" width="14" height="14" />
                           Засах
                         </button>
-                        <button
-                          data-testid={`course-delete-btn-${course.id}`}
-                          className="tr-btn-danger"
-                          onClick={() => setDeleteTarget(course)}
-                        >
-                          <img src={iconTrash} alt="" width="14" height="14" />
-                          Устгах
-                        </button>
+                        {course.isCore ? (
+                          <span
+                            data-testid={`course-core-${course.id}`}
+                            className="tr-course-core"
+                            title="Суралцах зам, дадлага энэ хичээлд холбогддог тул устгах боломжгүй"
+                          >
+                            🔒 Үндсэн
+                          </span>
+                        ) : (
+                          <button
+                            data-testid={`course-delete-btn-${course.id}`}
+                            className="tr-btn-danger"
+                            onClick={() => setDeleteTarget(course)}
+                          >
+                            <img src={iconTrash} alt="" width="14" height="14" />
+                            Устгах
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

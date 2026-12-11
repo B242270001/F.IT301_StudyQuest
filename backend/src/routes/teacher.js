@@ -9,6 +9,7 @@ import {
   deleteCourseCascade,
   findCourseOwner,
   getOverview,
+  isCoreCourse,
   isTitleTaken,
   updateCourse,
 } from "../store/teacher.js";
@@ -74,6 +75,9 @@ teacherRouter.delete(
   "/teacher/courses/:id",
   asyncHandler(async (req, res) => {
     if (!(await checkCourseOwner(req, res))) return undefined;
+    if (isCoreCourse(req.params.id)) {
+      return res.status(403).json({ message: "Үндсэн хичээлийг устгах боломжгүй" });
+    }
     if (!(await deleteCourseCascade(req.params.id))) {
       return res.status(404).json({ message: "Хичээл олдсонгүй" });
     }
