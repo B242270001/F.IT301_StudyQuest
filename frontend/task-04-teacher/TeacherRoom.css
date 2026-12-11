@@ -851,3 +851,17 @@
     transition: none;
   }
 }
+
+/* Үндсэн хичээл — устгах боломжгүйг харуулах шошго */
+.tr-course-core {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #f4f1fb;
+  color: #8a84a3;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: help;
+}

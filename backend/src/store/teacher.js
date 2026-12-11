@@ -6,8 +6,13 @@ import { QuizQuestion } from "../models/QuizQuestion.js";
 import { Unit } from "../models/Unit.js";
 import { User } from "../models/User.js";
 import { UserProgress } from "../models/UserProgress.js";
+import { SEED_COURSES } from "./exploreSeed.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Үндсэн (seed) хичээлүүд: суралцах зам, дадлагын асуулт тэдгээрт холбогддог тул устгахыг хориглоно.
+const CORE_COURSE_IDS = new Set(SEED_COURSES.map((c) => c.id));
+export const isCoreCourse = (id) => CORE_COURSE_IDS.has(id);
 
 const publicCourse = (c) => ({
   id: c.id,
@@ -18,6 +23,7 @@ const publicCourse = (c) => ({
   materials: c.materials || [],
   createdBy: c.createdBy || null,
   createdAt: c.createdAt || null,
+  isCore: isCoreCourse(c.id),
 });
 
 // "C01", "L05", "TP12" маягийн дараагийн дугаар
